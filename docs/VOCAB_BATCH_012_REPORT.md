@@ -45,4 +45,4 @@ Older concepts (batches 001-010) had no fr/ru. Added directly with SQL into `sha
 - 1,306 concepts: fr/ru words from the owner's 5,000-word database, example sentences written for this task.
 - About 1,800 more concepts: fr/ru words and sentences written by Claude (not by a native speaker); first in alphabetical order, then the concepts ranked within the top 8,000 of the owner's frequency list.
 - Skipped on purpose: concepts whose fr/ru word already existed in the bank for the same part of speech (semantic duplicates), and the ~1,500 remaining concepts outside the top 8,000.
-Result: 3,762 of 5,695 concepts have all 8 languages; 1,933 do not. Every entry has an example sentence. All fr/ru text needs native review.
+Result: 4,068 of 5,695 concepts have all 8 languages; 1,627 do not. Every entry has an example sentence. All fr/ru text needs native review.
