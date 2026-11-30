@@ -39,3 +39,10 @@ Known weak spots left as in the source: modal pairs (`would`, `could`), `mile` â
   866 nouns, 232 verbs, 158 adjectives, 87 adverbs, 22 prepositions, 128 without pos.
 - Not added on purpose: ~1,068 whose English/German/Swedish word already exists in the bank under another concept (adding them would create synonym concepts,
   which the bank rules forbid), ~514 nouns without article, ~183 without pos, ~395 synonym-fixable concepts not yet processed.
+
+## Update â€” French and Russian for the older concepts (2026-11-28/30)
+Older concepts (batches 001-010) had no fr/ru. Added directly with SQL into `shared_entries` (the importer cannot add entries to existing concepts):
+- 1,306 concepts: fr/ru words from the owner's 5,000-word database, example sentences written for this task.
+- About 1,800 more concepts: fr/ru words and sentences written by Claude (not by a native speaker); first in alphabetical order, then the concepts ranked within the top 8,000 of the owner's frequency list.
+- Skipped on purpose: concepts whose fr/ru word already existed in the bank for the same part of speech (semantic duplicates), and the ~1,500 remaining concepts outside the top 8,000.
+Result: 3,762 of 5,695 concepts have all 8 languages; 1,933 do not. Every entry has an example sentence. All fr/ru text needs native review.
