@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie'
 import type { GrammarSection, GrammarRule } from './grammar'
+import type { OrdCard, OrdStory } from '../ord/ord'
 import {
   DEFAULT_COLLECTION_ID,
   DEFAULT_COLLECTION_NAME,
@@ -47,6 +48,10 @@ export class Lingo3DB extends Dexie {
   meta!: Table<MetaRow, string>
   grammarSections!: Table<GrammarSection, string>
   grammarRules!: Table<GrammarRule, string>
+  ordStories!: Table<OrdStory, string>
+  ordCards!: Table<OrdCard, string>
+  /** One row, id 'main': Ordberättelser settings, counts and daily log. */
+  ordState!: Table<{ id: string; updatedAt: number; [k: string]: unknown }, string>
 
   constructor(dbName: string) {
     super(dbName)
@@ -168,6 +173,13 @@ export class Lingo3DB extends Dexie {
     this.version(8).stores({
       grammarSections: 'id, lang, parentId, updatedAt, deletedAt, [lang+sortOrder]',
       grammarRules: 'id, lang, sectionId, updatedAt, deletedAt, [lang+sectionId]',
+    })
+    // v9: Ordberättelser — saved texts, its flashcard deck and its progress row.
+    // New stores only; `updatedAt` is indexed because sync pushes on it.
+    this.version(9).stores({
+      ordStories: 'id, createdAt, updatedAt, deletedAt',
+      ordCards: 'id, due, reps, updatedAt, deletedAt',
+      ordState: 'id',
     })
   }
 }

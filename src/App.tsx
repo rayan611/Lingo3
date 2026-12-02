@@ -62,6 +62,7 @@ const Browse = lazyScreen(() => import('./ui/Browse'), 'Browse')
 const Translate = lazyScreen(() => import('./ui/Translate'), 'Translate')
 const Training = lazyScreen(() => import('./ui/Training'), 'Training')
 const StoryMode = lazyScreen(() => import('./ui/StoryMode'), 'StoryMode')
+const Ordberattelser = lazyScreen(() => import('./ui/Ordberattelser'), 'Ordberattelser')
 const ReadingLibrary = lazyScreen(() => import('./ui/ReadingLibrary'), 'ReadingLibrary')
 const SettingsPanel = lazyScreen(() => import('./ui/SettingsPanel'), 'SettingsPanel')
 const GrammarManager = lazyScreen(() => import('./ui/GrammarManager'), 'GrammarManager')
@@ -73,10 +74,10 @@ const screenFallback = <div className="boot">Loading…</div>
  * phone without a sideways scroll that hid whichever tab you wanted, and of
  * the seven, Profile was the one you open monthly rather than daily.
  */
-type Tab = 'add' | 'training' | 'read' | 'library' | 'review' | 'browse' | 'translate' | 'settings' | 'grammar' | 'training-center'
+type Tab = 'add' | 'training' | 'read' | 'library' | 'ord' | 'review' | 'browse' | 'translate' | 'settings' | 'grammar' | 'training-center'
 
 function isTab(value: unknown): value is Tab {
-  return value === 'add' || value === 'training' || value === 'read' || value === 'library' ||
+  return value === 'add' || value === 'training' || value === 'read' || value === 'library' || value === 'ord' ||
     value === 'review' || value === 'browse' || value === 'translate' ||
     value === 'settings' || value === 'grammar' || value === 'training-center'
 }
@@ -94,6 +95,7 @@ const TAB_PATHS: Record<Tab, string> = {
   browse: '/words',
   read: '/read',
   library: '/library',
+  ord: '/ordberattelser',
   translate: '/translate',
   settings: '/settings',
   grammar: '/grammar',
@@ -436,13 +438,17 @@ function Workspace({
    */
   const lastWrite =
     useLiveQuery(async () => {
-      const [concept, card, section, rule] = await Promise.all([
+      const [concept, card, section, rule, ordCard, ordStory, ordState] = await Promise.all([
         db.concepts.orderBy('updatedAt').last(),
         db.cards.orderBy('updatedAt').last(),
         db.grammarSections.orderBy('updatedAt').last(),
         db.grammarRules.orderBy('updatedAt').last(),
+        db.ordCards.orderBy('updatedAt').last(),
+        db.ordStories.orderBy('updatedAt').last(),
+        db.ordState.get('main'),
       ])
-      return Math.max(concept?.updatedAt ?? 0, card?.updatedAt ?? 0, section?.updatedAt ?? 0, rule?.updatedAt ?? 0)
+      return Math.max(concept?.updatedAt ?? 0, card?.updatedAt ?? 0, section?.updatedAt ?? 0, rule?.updatedAt ?? 0,
+        ordCard?.updatedAt ?? 0, ordStory?.updatedAt ?? 0, ordState?.updatedAt ?? 0)
     }, []) ?? 0
 
   useEffect(() => {
@@ -673,6 +679,7 @@ function Workspace({
             )}
             {tab === 'read' && <StoryMode settings={settings} />}
             {tab === 'library' && <ReadingLibrary settings={settings} />}
+            {tab === 'ord' && <Ordberattelser settings={settings} />}
             {tab === 'browse' && <Browse settings={settings} initialLang={academyLang} />}
             {tab === 'translate' && <Translate settings={settings} />}
             {tab === 'grammar' && <GrammarManager learningLangs={activeTargets(settings)} nativeLang={settings.nativeLang} syncError={syncState?.error} userId={userId} syncing={syncing} onSync={runSync} lang={academyLang&&activeTargets(settings).includes(academyLang)?academyLang:activeTargets(settings)[0] ?? settings.nativeLang} />}
@@ -784,13 +791,14 @@ function HomeTiles({
 
 /** Existing child routes stay bookmarkable; the home navigation groups them here. */
 function isTrainingArea(tab: Tab): boolean {
-  return ['training-center', 'grammar', 'read', 'library', 'training', 'browse'].includes(tab)
+  return ['training-center', 'grammar', 'read', 'library', 'ord', 'training', 'browse'].includes(tab)
 }
 
 const TRAINING_ACTIVITIES: { id: Tab; title: string; detail: string; icon: React.ReactNode }[] = [
   { id: 'browse', title: 'My Word List', detail: 'Manage your saved words and lists.', icon: <IconWords /> },
   { id: 'grammar', title: 'Grammar', detail: 'Organize your grammar notes and rules.', icon: <IconGrammar /> },
   { id: 'library', title: 'Reading Library', detail: 'Swedish stories by level. Tap a word to see it in English and German.', icon: <IconReading /> },
+  { id: 'ord', title: 'Ordberättelser', detail: 'Swedish texts from your words. Tap a word for two languages you choose, then practise with cards.', icon: <IconReading /> },
   { id: 'read', title: 'Read a story', detail: 'Practice vocabulary through stories.', icon: <IconReading /> },
   { id: 'training', title: 'Word Practice', detail: 'Explore words without changing your review schedule.', icon: <IconTraining /> },
 ]

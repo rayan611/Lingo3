@@ -1,3 +1,7 @@
+## 2026-12-02 — Ordberättelser (v0.8.1)
+
+New Training Center tab `/ordberattelser`: AI-written Swedish texts from the word bank, tap-a-word card in two user-chosen app languages, own flashcard deck and progress page. New table `public.ord_items` (applied to production Supabase 2026-12-02, additive) synced by `src/sync/ordSync.ts`. See CHANGELOG.
+
 ## 2026-11-26 — Reading Library (v0.8.0)
 
 New `/library` tab: pre-written Swedish stories (A1–C1) built from the Swedish word bank, with tap-to-translate (English, German where the bank has it), read ticks and a New story button. Data lives in `public/reading/` and loads on demand. The source workbook has Swedish for 5000 words only and German for 2000, which shaped C1 and B1+ behaviour; see CHANGELOG.
