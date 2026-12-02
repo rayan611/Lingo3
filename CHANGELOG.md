@@ -1,3 +1,5 @@
+2026-12-02 · v0.8.1 production: PR #76 squash-merged to main as 651c4b89eafda8f84046455b367b88d57da24127; production deployment dpl_C6sgJijW1PpfzSCHGkibBU9zAksa READY with lingo3.com and www aliases, no alias error. Database migration 20261201120000 (public.ord_items) applied before deploy. Live /version.json and a signed-in text generation were not checked from the build session (lingo3.com blocked there). Rollback target: v0.8.0 dpl_EZWyBQBMck5taY3sLhKmPEoYkUXb (commit 7f1e4689); the extra table is harmless to leave.
+
 2026-12-02 · v0.8.1 (unreleased, not deployed; branch feat/ordberattelser-20261201): Ordberättelser added to Training Center. Database migration 20261201120000 (table public.ord_items) was applied to the Lingo3 Supabase project on 2026-12-02; it is additive and the shipped v0.8.0 ignores it. Rollback: `drop table public.ord_items` (devices keep local data) and redeploy v0.8.0.
 
 ## 2026-12-02 — Ordberättelser in Training Center (v0.8.1)
