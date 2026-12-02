@@ -1,3 +1,9 @@
+## 2026-12-02 — Ordberättelser (v0.8.1)
+
+See CHANGELOG. **Implemented and committed on branch `feat/ordberattelser-20261201`; not merged, not deployed.** **Database:** migration `20261201120000_ordberattelser.sql` applied to the Lingo3 project (table `ord_items`, RLS owner-only; existing `stamp_synced_at` reused). **Tested:** `npm test` (includes new `check-ord.ts`: scheduling, queue, glossary merge per language, endpoint validation, sync reconcile on fake IndexedDB), typecheck, build. **Not verified:** real model answers (needs a signed-in session and provider keys), real phone/RTL layout of the word card for Persian, a second device syncing. **Risks:** preview builds share the production Supabase project; merging `main` is a release. **Next action:** open a preview, sign in, press "Ny text", tap words with e.g. Persian + Italian selected, review a card, then check a second device receives the deck.
+
+**Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (new `/ordberattelser`).
+
 ## 2026-11-26 — Reading Library (v0.8.0)
 
 See CHANGELOG. **Implemented, tested locally, not deployed.** `src/reading/library.ts` (pure logic), `src/ui/ReadingLibrary.tsx`, tab `library` at `/library`, data in `public/reading/`. **Next:** more stories per level (run `python3 scripts/reading-coverage.py --unused <LEVEL> 70` and write toward the words no story uses), German stories for A1/A2, then word search over `vocab.json`. **Risk:** ticks live in localStorage only; the JSON is not precached by the service worker.

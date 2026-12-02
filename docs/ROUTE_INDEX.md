@@ -1,3 +1,5 @@
+2026-12-02 review v0.8.1: new /ordberattelser tab (Training Center); server endpoint /api/ord (POST, signed-in) is not a page.
+
 2026-11-26 review v0.7.29: no route change.
 
 2026-11-25 review v0.7.28: no route change.
@@ -179,6 +181,7 @@ Review scope: highlighted information button opens full native/active-learning-l
 | /grammar | grammar / GrammarManager | Training Center + siblings | Training Center link; browser history |
 | /read | read / StoryMode | Training Center + siblings | Training Center link; browser history |
 | /library | library / ReadingLibrary | Training Center + siblings (Reading Library) | Training Center link; browser history |
+| /ordberattelser | ord / Ordberattelser | Training Center + siblings (Ordberättelser) | Training Center link; browser history; calls /api/ord |
 | /review | training / Training | Training Center + siblings | Home/exit → /; browser history |
 | /recall | review / ReviewTab | Recall test primary tile | Exit resets review session and returns to / |
 | /translate | translate / Translate | Primary tile | Other primary tiles; browser history |

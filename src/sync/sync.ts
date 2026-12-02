@@ -1,4 +1,5 @@
 import { syncGrammar, type GrammarSyncStatus } from './grammarSync'
+import { syncOrd } from './ordSync'
 import { db, getMeta, setMeta } from '../db/db'
 import { supabase } from '../auth/supabase'
 import { DEFAULT_SETTINGS, type Card, type Collection, type CollectionKind, type Concept, type Entry, type Lang, type LaterWord, type PlanName, type ReviewLogRow, type Settings, type Story } from '../db/types'
@@ -385,7 +386,9 @@ export async function sync(userId: string): Promise<SyncResult> {
     )
     // Grammar sync is optional during schema rollout; do not block vocabulary sync.
     const grammar = await withTimeout(syncGrammar(userId, controller.signal), STEP_TIMEOUT_MS, 'grammar sync')
-    return { pushed, pulled, at: Date.now(), grammar }
+    // Ordberättelser is additive too: a missing table or a failure here must not fail vocabulary sync.
+    const ord = await withTimeout(syncOrd(userId, controller.signal), STEP_TIMEOUT_MS, 'ordberattelser sync').catch(() => ({ pushed: 0, pulled: 0 }))
+    return { pushed: pushed + ord.pushed, pulled: pulled + ord.pulled, at: Date.now(), grammar }
   } catch (err) {
     controller.abort()
     return {
