@@ -15,7 +15,7 @@
 const CONTACT = 'rayan.rahpou@gmail.com'
 
 /** Shown in the footer so it is obvious whether this is the current version. */
-const LAST_UPDATED = '25 October 2026'
+const LAST_UPDATED = '9 December 2026'
 
 export function Privacy({ onBack }: { onBack?: () => void }) {
   return (
@@ -76,8 +76,8 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         <h2>The one thing worth knowing</h2>
         <p>
           When you add a word, that word is sent to an AI model provider —
-          currently Google (Gemini), with Groq and then Mistral as fallbacks
-          when it is busy — which
+          currently Google (Gemini), with Groq, Mistral, DeepSeek and finally
+          Anthropic (Claude) as fallbacks when it is busy — which
           returns its translations, grammatical forms and an example sentence.
           The same happens when you generate a reading text, where the words
           sent are the vocabulary the text is to be built from. Quick translate
@@ -88,6 +88,11 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
           what it receives to train its models. It is only asked when Gemini
           and Groq are both unavailable, but it can happen, so do not type
           anything private into Quick translate.
+        </p>
+        <p>
+          DeepSeek runs its servers in China and is asked only when Gemini, Groq
+          and Mistral have all failed. Anthropic (United States) is the last
+          backup and does not use these requests to train its models.
         </p>
         <p>
           Your email address and your review history are never sent with it. The
