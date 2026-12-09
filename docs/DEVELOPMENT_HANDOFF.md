@@ -1,3 +1,9 @@
+## 2026-12-09 — Claude fallback fix and privacy providers (v0.8.2)
+
+See CHANGELOG. **Implemented and tested locally; not merged, not deployed.** Claude requests no longer send `temperature` (Haiku 5.5 rejects it with 400, so the last fallback never answered). Privacy page lists all five providers. **Tested:** typecheck, `npm test`. **Not verified:** a real Anthropic answer (needs `ANTHROPIC_API_KEY` in Vercel). **Next action:** merge, create the production deployment by hand (D-01), check `/version.json` reports 0.8.2.
+
+**Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`; no route change.
+
 ## 2026-12-02 — Ordberättelser (v0.8.1)
 
 See CHANGELOG. **Implemented, merged (PR #76, 651c4b89) and deployed to production as dpl_C6sgJijW1PpfzSCHGkibBU9zAksa (READY, 2026-12-02); live version file and real model output not yet checked.** **Database:** migration `20261201120000_ordberattelser.sql` applied to the Lingo3 project (table `ord_items`, RLS owner-only; existing `stamp_synced_at` reused). **Tested:** `npm test` (includes new `check-ord.ts`: scheduling, queue, glossary merge per language, endpoint validation, sync reconcile on fake IndexedDB), typecheck, build. **Not verified:** real model answers (needs a signed-in session and provider keys), real phone/RTL layout of the word card for Persian, a second device syncing. **Risks:** preview builds share the production Supabase project; merging `main` is a release. **Next action:** open a preview, sign in, press "Ny text", tap words with e.g. Persian + Italian selected, review a card, then check a second device receives the deck.

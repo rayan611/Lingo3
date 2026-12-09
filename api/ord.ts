@@ -244,7 +244,7 @@ async function respond(req: Request): Promise<Response> {
         if (provider === 'groq') return callGroq(tool, prompt, GROQ_KEY!, signal, model, { maxTokens, temperature })
         if (provider === 'mistral') return callMistral(tool, prompt, MISTRAL_KEY!, signal, model, { maxTokens, temperature })
         if (provider === 'deepseek') return callDeepSeek(tool, prompt, DEEPSEEK_KEY!, signal, model, { maxTokens, temperature })
-        return callAnthropic(tool, prompt, ANTHROPIC_KEY!, signal, model, maxTokens, temperature)
+        return callAnthropic(tool, prompt, ANTHROPIC_KEY!, signal, model, maxTokens)
       },
       read: (data: unknown) => {
         const raw = provider === 'gemini' ? readGemini(data) : provider === 'anthropic' ? readAnthropic(tool.name)(data) : readGroq(tool.name)(data)
@@ -286,11 +286,12 @@ export function cleanGloss(raw: unknown, langs: string[]) {
   return Object.keys(out).length ? { glossary: out } : null
 }
 
-function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number, temperature: number) {
+function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number) {
   return fetch(ANTHROPIC_URL, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: maxTokens, temperature, tools: [tool], tool_choice: { type: 'tool', name: tool.name }, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model, max_tokens: maxTokens, tools: [tool], // no temperature: Claude Haiku 5.5 rejects non-default values
+    tool_choice: { type: 'tool', name: tool.name }, messages: [{ role: 'user', content: prompt }] }),
   })
 }
 
