@@ -3939,3 +3939,4 @@ input[type='radio']:focus { box-shadow: none; }
 .ord-lvl { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; margin-bottom: 8px; }
 .ord-hard { list-style: none; margin: 0; padding: 0; }
 .ord-hard li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.legal-line{font-size:.8rem;color:#647087;line-height:1.6;margin:6px 0;text-align:center}.legal-line a{color:inherit;text-decoration:underline}

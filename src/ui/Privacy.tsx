@@ -12,6 +12,8 @@
  * out of the fallback. As a branch it also works offline, which a policy page
  * has no particular need to do but costs nothing.
  */
+import { Copyright } from './Legal'
+
 const CONTACT = 'rayan.rahpou@gmail.com'
 
 /** Shown in the footer so it is obvious whether this is the current version. */
@@ -135,9 +137,12 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         <h2>Contact</h2>
         <p>
           Questions, or a request to see or remove your data:{' '}
-          <a href={`mailto:${CONTACT}?subject=Lingo3 privacy`}>{CONTACT}</a>
+          <a href={`mailto:${CONTACT}?subject=Lingo3 privacy`}>{CONTACT}</a>,{' '}
+          <a href="tel:+46728391403">+46 72 839 14 03</a>
         </p>
       </section>
+
+      <Copyright />
 
       {onBack && (
         <footer className="landing-foot">

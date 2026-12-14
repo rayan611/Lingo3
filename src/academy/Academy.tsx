@@ -1,3 +1,4 @@
+import { Copyright } from '../ui/Legal'
 import { academyStatus } from './statusLabels'
 import { AcademyFormHelp } from './AcademyHelp'
 import { AcademyField } from './AcademyField'
@@ -3069,11 +3070,13 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               </div>
               <div className="academy-contact">
                 <a href="mailto:rayan.rahpou@gmail.com">rayan.rahpou@gmail.com</a>
+                <a href="tel:+46728391403" dir="ltr">+46 72 839 14 03</a>
               </div>
             </section>
           </>
         )}
       </main>
+      <Copyright />
       <button
         className="academy-top-button"
         onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}

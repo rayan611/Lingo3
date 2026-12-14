@@ -1,3 +1,4 @@
+import { Copyright, OwnerContact } from './Legal'
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import {
@@ -680,6 +681,8 @@ export function SettingsPanel({
         Lingo3 v{__APP_VERSION__} · built {__BUILD_DATE__}
       </p>
       <UpdateCheck />
+      <Copyright />
+      <OwnerContact />
     </div>
   )
 }
