@@ -1,4 +1,3 @@
-import { Copyright, OwnerContact } from './Legal'
 import { useEffect } from 'react'
 import { SEEN_KEY } from './landingSeen'
 import { INVITE_WELCOME, fillInvite } from '../lib/invite'
@@ -126,8 +125,6 @@ export function Landing({
         <span>{t.footer}</span>
         <a href="/privacy">{t.privacy}</a>
       </footer>
-      <Copyright />
-      <OwnerContact />
     </main>
   )
 }

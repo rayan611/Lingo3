@@ -1,4 +1,3 @@
-import { Copyright } from '../ui/Legal'
 import { academyStatus } from './statusLabels'
 import { AcademyFormHelp } from './AcademyHelp'
 import { AcademyField } from './AcademyField'
@@ -3076,7 +3075,6 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           </>
         )}
       </main>
-      <Copyright />
       <button
         className="academy-top-button"
         onClick={() => scrollTo({ top: 0, behavior: 'smooth' })}
