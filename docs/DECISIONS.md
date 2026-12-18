@@ -5,6 +5,16 @@ entry without the owner's say-so; add a new entry that supersedes it instead. Cu
 `docs/DEVELOPMENT_HANDOFF.md`, chronology in `docs/DEVELOPMENT_HISTORY.md`, remaining work in `docs/ACADEMY_ROADMAP.md`
 and `docs/ACADEMY_IMPROVEMENT_PLAN.md`, UI rules in `docs/UI_STANDARDS.md`.
 
+## D-14 · 2026-12-18 · Admin switches, premium AI by admin grant, sections for articles
+Academy sections, practice options and the premium model live in one settings row (`academy_site_settings`) that
+defaults to "everything on", so a missing row never hides anything; admins always see every section. Premium AI is a
+per-user flag (`user_settings.ai_tier`, guarded like `is_admin`) set only by an admin until a payment provider is
+chosen; premium means Claude first with the free providers as backup, plus the journal analysis. Articles belong to a
+section (`academy_posts.section_id`), sections have at most one level of sub-sections; `category` keeps the main
+section's slug for older readers. Word-bank imports never execute JavaScript. **Consequence:** a new Academy page that
+can be switched off goes in `SECTION_IDS` and `SECTION_OF_PAGE`; payment work should set `ai_tier` through a checked
+function, not from the client.
+
 ## D-13 · 2026-12-18 · Academy practice keeps its own data and schedule
 Academy may not read Dexie (D-04), so daily practice stores everything in one owner-only table `practice_items` and
 reads App words from the synced `concepts`/`entries`/`cards` tables. Practice words follow their own 1/3/7/14-day
