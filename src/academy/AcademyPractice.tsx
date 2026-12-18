@@ -29,6 +29,7 @@ import {
   topicResult,
   vary,
   weekly,
+  weeklyTrend,
   type Level,
   type Minutes,
   type Mistake,
@@ -281,7 +282,19 @@ const T = {
   mastered: { en: 'Mastered this week', sv: 'Behärskar sedan i veckan', fa: 'این هفته مسلط شدی', de: 'Diese Woche gelernt' },
   nextStep: { en: 'Next step', sv: 'Nästa steg', fa: 'قدم بعدی', de: 'Nächster Schritt' },
   none: { en: 'Nothing yet.', sv: 'Inget ännu.', fa: 'هنوز چیزی نیست.', de: 'Noch nichts.' },
-  of: { en: 'of', sv: 'av', fa: 'از', de: 'von' }
+  of: { en: 'of', sv: 'av', fa: 'از', de: 'von' },
+  trend: { en: 'Progress over the last weeks', sv: 'Utveckling de senaste veckorna', fa: 'روند پیشرفت در هفته‌های اخیر', de: 'Fortschritt der letzten Wochen' },
+  weekOf: { en: 'Week from', sv: 'Veckan från', fa: 'هفته‌ی از', de: 'Woche ab' },
+  rightShare: { en: 'right answers', sv: 'rätta svar', fa: 'جواب درست', de: 'richtige Antworten' },
+  reportTitle: { en: 'Swedish practice report', sv: 'Rapport: svenskövning', fa: 'گزارش تمرین سوئدی', de: 'Bericht: Schwedischübung' },
+  openJournal: { en: 'Open practice and journal', sv: 'Öppna övning och dagbok', fa: 'باز کردن تمرین و دفتر', de: 'Übung und Tagebuch öffnen' },
+  reportEmpty: {
+    en: 'No practice yet. Your report and progress appear here after your first session.',
+    sv: 'Ingen övning ännu. Rapporten och utvecklingen visas här efter ditt första pass.',
+    fa: 'هنوز تمرینی نکرده‌ای. گزارش و روند پیشرفت بعد از اولین تمرین این‌جا می‌آید.',
+    de: 'Noch keine Übung. Bericht und Fortschritt erscheinen hier nach der ersten Einheit.'
+  },
+  latestNotes: { en: 'Latest teaching notes', sv: 'Senaste lärpunkter', fa: 'آخرین نکته‌های آموزشی', de: 'Neueste Lernpunkte' }
 }
 
 const RUN_KEY = (userId: string, day: string) => `lingo3.practice.run.${userId}.${day}`
@@ -814,7 +827,10 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
       {loadState === 'ready' && journal && tab === 'words' && <WordList locale={locale} words={words} />}
       {loadState === 'ready' && journal && tab === 'journal' && <JournalView locale={locale} journal={journal} />}
       {loadState === 'ready' && journal && tab === 'progress' && (
-        <Progress locale={locale} report={weekly({ sessions: journal.sessions, mistakes: journal.mistakes, topics: journal.topics, words, level, today })} />
+        <>
+          <Progress locale={locale} report={weekly({ sessions: journal.sessions, mistakes: journal.mistakes, topics: journal.topics, words, level, today })} />
+          <Trend locale={locale} sessions={journal.sessions} today={today} />
+        </>
       )}
     </section>
   )
@@ -1388,3 +1404,118 @@ function Progress({ locale, report }: { locale: Locale; report: ReturnType<typeo
   )
 }
 
+
+function Trend({ locale, sessions, today }: { locale: Locale; sessions: Session[]; today: string }) {
+  const l = (x: L) => x[locale]
+  const rows = weeklyTrend(sessions, today, 6)
+  return (
+    <div className="ac-card">
+      <h2>{l(T.trend)}</h2>
+      {rows.map(r => (
+        <div key={r.start}>
+          <div className="space-progress">
+            <span>
+              {l(T.weekOf)} {r.start} · {r.days} {l(T.daysPractised)} · {r.minutes} {l(T.minutesTotal)}
+            </span>
+            <b>{r.accuracy == null ? '—' : Math.round(r.accuracy * 100) + '%'}</b>
+          </div>
+          <div className="progress-bar" role="img" aria-label={`${r.accuracy == null ? 0 : Math.round(r.accuracy * 100)}% ${l(T.rightShare)}`}>
+            <i style={{ width: String(r.accuracy == null ? 0 : Math.round(r.accuracy * 100)) + '%' }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** "My profile" in Academy: the practice journal as a report (week, trend over six weeks, mistakes, notes). */
+export function AcademyPracticeReport({ locale, userId, onOpen }: { locale: Locale; userId: string; onOpen: () => void }) {
+  const l = (x: L) => x[locale]
+  const [journal, setJournal] = useState<Journal | null>(null)
+  const [state, setState] = useState<'loading' | 'error' | 'ready'>('loading')
+  const today = dayKey()
+  useEffect(() => {
+    let live = true
+    loadJournal(userId)
+      .then(j => {
+        if (!live) return
+        setJournal(j)
+        setState('ready')
+      })
+      .catch(() => live && setState('error'))
+    return () => {
+      live = false
+    }
+  }, [userId])
+  if (state === 'loading')
+    return (
+      <div className="ac-card" role="status">
+        <p>{l(T.loading)}</p>
+        <div className="ac-practice-skeleton" aria-hidden="true" />
+      </div>
+    )
+  if (state === 'error' || !journal)
+    return (
+      <div className="ac-card" role="alert">
+        <p>{l(T.loadError)}</p>
+      </div>
+    )
+  const level = journal.profile?.level ?? placementLevel()
+  const mistakes = [...journal.mistakes].sort((a, b) => b.count - a.count || a.next.localeCompare(b.next)).slice(0, 5)
+  return (
+    <div className="ac-practice">
+      <div className="ac-card">
+        <h2>{l(T.reportTitle)}</h2>
+        <p>
+          {l(T.level)}: <strong>{level}</strong>
+        </p>
+        {!journal.sessions.length && <p className="ac-muted">{l(T.reportEmpty)}</p>}
+        <div className="academy-actions">
+          <button type="button" className="ac-btn primary" onClick={onOpen}>
+            {l(T.openJournal)}
+          </button>
+        </div>
+      </div>
+      {journal.sessions.length > 0 && (
+        <>
+          <Progress
+            locale={locale}
+            report={weekly({ sessions: journal.sessions, mistakes: journal.mistakes, topics: journal.topics, words: journal.words, level, today })}
+          />
+          <Trend locale={locale} sessions={journal.sessions} today={today} />
+          <div className="ac-card">
+            <h2>{l(T.mistakes)}</h2>
+            {!mistakes.length ? (
+              <p className="ac-muted">{l(T.noMistakes)}</p>
+            ) : (
+              <ul>
+                {mistakes.map(m => (
+                  <li key={m.id}>
+                    <span className="ac-chip">{l(T.types[m.type] ?? T.types.other)}</span>{' '}
+                    <span lang="sv">
+                      {m.wrong ? <s>{m.wrong}</s> : null} {m.wrong ? '→ ' : ''}
+                      <strong>{m.right}</strong>
+                    </span>{' '}
+                    <span className="ac-muted">
+                      ×{m.count} · {l(T.nextReview)}: {m.status === 'known' ? l(T.topicStatus.mastered) : m.next}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {journal.notes.length > 0 && (
+              <>
+                <h3>{l(T.latestNotes)}</h3>
+                <ul>
+                  {journal.notes.slice(0, 3).map(n => (
+                    <li key={n.id}>{n.text}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

@@ -625,3 +625,40 @@ export function weekly(input: {
     streak
   }
 }
+
+/**
+ * Progress over the last weeks, oldest first: one row per 7-day block ending today, with practice days, minutes and
+ * the share of right answers overall and per skill. Built from the session log only.
+ */
+export function weeklyTrend(sessions: readonly Session[], today: string, weeks = 6) {
+  const rows = []
+  for (let w = weeks - 1; w >= 0; w--) {
+    const list = sessions.filter(s => {
+      const d = daysBetween(s.date, today)
+      return d >= w * 7 && d < (w + 1) * 7 && s.done > 0
+    })
+    const bySkill: Partial<Record<Skill, number | null>> = {}
+    let c = 0,
+      t = 0
+    for (const skill of SKILLS) {
+      let sc = 0,
+        st = 0
+      for (const s of list) {
+        sc += s.bySkill[skill]?.correct ?? 0
+        st += s.bySkill[skill]?.total ?? 0
+      }
+      bySkill[skill] = st ? sc / st : null
+      c += sc
+      t += st
+    }
+    rows.push({
+      start: addDays(today, -(w * 7 + 6)),
+      days: new Set(list.map(s => s.date)).size,
+      minutes: list.reduce((n, s) => n + s.minutes, 0),
+      accuracy: t ? c / t : null,
+      answers: t,
+      bySkill
+    })
+  }
+  return rows
+}

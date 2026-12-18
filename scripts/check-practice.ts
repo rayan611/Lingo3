@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
+  weeklyTrend,
   addNote,
   daysAway,
   levelFromAssess,
@@ -194,6 +195,13 @@ const cl = cleanBuild({ lesson: { topic: 'modal', title: 'kan', explain: 'line',
 ok(cl && cl.lesson?.topic === 'modal' && cl.fix[0].again === null && cl.translate[0].again?.answer === 'a2' && cl.translate[0].level === 'A2', 'build output: lesson, follow-ups checked')
 ok(cleanGrade({ ok: true, corrected: 'x', errors: [], tip: 'Efter kan: infinitiv' })?.tip === 'Efter kan: infinitiv', 'grade output keeps a teaching tip')
 ok(/'note'/.test(readFileSync('supabase/migrations/20261218110000_practice_notes.sql', 'utf8')), 'notes migration present')
+
+const trend = weeklyTrend([
+  { date: D, minutes: 10, planned: 4, done: 4, bySkill: { vocab: { correct: 3, total: 4 } }, newMistakes: 0, newWords: 0 },
+  { date: addDays(D, -8), minutes: 20, planned: 2, done: 2, bySkill: { grammar: { correct: 1, total: 2 } }, newMistakes: 0, newWords: 0 },
+  { date: addDays(D, -9), minutes: 5, planned: 3, done: 0, bySkill: {}, newMistakes: 0, newWords: 0 }
+], D, 3)
+ok(trend.length === 3 && trend[2].accuracy === 0.75 && trend[1].minutes === 20 && trend[1].days === 1 && trend[0].answers === 0 && trend[2].start === addDays(D, -6), 'weekly trend: oldest first, empty weeks kept, unfinished days left out')
 
 // Wiring
 const academy = readFileSync('src/academy/Academy.tsx', 'utf8')

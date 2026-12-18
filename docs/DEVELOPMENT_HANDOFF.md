@@ -1,3 +1,7 @@
+## 2026-12-18 — Practice report in My Academy (v0.8.5)
+
+See CHANGELOG. Branch `claude/project-thread-ndavg7`, PR pending. **Tested:** `npm test` (switch off and on), typecheck, build. **Not verified:** a phone, a real account with practice data. **Note:** while D-12 is on, teachers reach no classroom tool from the menu; Admin Studio is unchanged.
+
 2026-12-18 · v0.8.4 production (includes v0.8.2 and v0.8.3): PR #79 squash-merged to main as 6d9ba5c84127b1fe2a54792ed48f9f479ed7b46b; production deployment dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.4 and /api/practice answers (405 to GET). Migrations 20261218100000 and 20261218110000 (public.practice_items) applied before deploy. Not checked from the build session: lingo3.com directly (blocked there), a signed-in practice run with live model keys. Rollback target: v0.8.1 dpl_6GmrJFpJCqM3spwms7KVL9bp67kN (commit 651c4b89); the extra table is harmless to leave.
 
 ## 2026-12-18 — Practice modes (v0.8.4)

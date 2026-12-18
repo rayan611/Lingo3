@@ -17,7 +17,7 @@ Owner request: no course or teacher screens for visitors or students for now, bu
 `ACADEMY_MARKETPLACE_VISIBLE` in `src/academy/visibility.ts`, gates every visitor/student entry point and the server
 sitemap/indexing; tables, rows, Admin Studio editors and teacher workspaces stay. **Consequence:** new visitor/student
 links to courses, teachers or pricing must check the switch; tests read it and cover both states. Do not drop tables
-or delete rows because of this decision.
+or delete rows because of this decision. **2026-12-18 extension:** the owner asked that nothing of courses, teachers or earlier courses stays visible, so the switch also hides the signed-in class summary, `/academy/resources` and the student/teacher space on `/academy/my` (replaced by the practice report); Admin Studio stays.
 
 ## D-11 · 2026-11-26 · Three ways to create the teacher–student link, one result
 (1) Admin assigns a student to a course and teacher (`academy_admin_assign_student`); (2) the student requests a trial/lesson and suggests up to three times, the teacher confirms one; (3) the teacher fixes repeating lessons for a student (`academy_teacher_schedule_student`). All end in an enrollment, a learning space and confirmed bookings. A single suggested free slot is reserved immediately; several suggestions reserve nothing until confirmed. **Consequence:** do not add a fourth path; extend these. The limit of three suggestions is in the column check and the UI (`MAX_OPTIONS`).
