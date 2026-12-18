@@ -1,3 +1,5 @@
+2026-12-18 review v0.8.2: `/academy/courses`, `/academy/teachers`, `/academy/courses/:id`, `/academy/teachers/:id`, `/academy/levels`, `/academy/pricing` → client redirect to `/academy` while `ACADEMY_MARKETPLACE_VISIBLE` is false; server marks them noindex and leaves them out of the sitemap.
+
 2026-12-02 review v0.8.1: new /ordberattelser tab (Training Center); server endpoint /api/ord (POST, signed-in) is not a page.
 
 2026-11-26 review v0.7.29: no route change.

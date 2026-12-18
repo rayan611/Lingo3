@@ -49,6 +49,7 @@ import { DEFAULT_THEME, applyTheme, cacheTheme, readTheme } from './lib/theme'
 import {AcademyBridge} from './ui/AcademyBridge'
 import {LANGS} from './db/langs'
 import { navigateProduct } from './lib/productNavigation'
+import { ACADEMY_MARKETPLACE_VISIBLE } from './academy/visibility'
 
 /**
  * Screens that are not needed to open the app, each in its own chunk, so the
@@ -827,7 +828,7 @@ function TrainingCenter({ set, active }: { set: (tab: Tab) => void; active: Tab 
         </Tile>)}
         <button className="tile tile-academy" type="button" onClick={() => navigateProduct('/academy')}>
           <span className="tile-icon" aria-hidden="true">🎓</span>
-          <span className="tile-label"><strong>Academy</strong><small>Explore courses and lessons with teachers.</small></span>
+          <span className="tile-label"><strong>Academy</strong><small>{ACADEMY_MARKETPLACE_VISIBLE ? 'Explore courses and lessons with teachers.' : 'Level check and learning articles.'}</small></span>
         </button>
       </nav>
     </section>

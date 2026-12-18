@@ -1,3 +1,7 @@
+## 2026-12-18 — Courses and teachers hidden from Academy (v0.8.2)
+
+Owner decision: the teacher/course marketplace is hidden from visitors and students for now; data and admin editors stay. Controlled by `ACADEMY_MARKETPLACE_VISIBLE` (D-12). Academy home now leads with the level check and learning articles. See CHANGELOG.
+
 ## 2026-12-02 — Ordberättelser (v0.8.1)
 
 New Training Center tab `/ordberattelser`: AI-written Swedish texts from the word bank, tap-a-word card in two user-chosen app languages, own flashcard deck and progress page. New table `public.ord_items` (applied to production Supabase 2026-12-02, additive) synced by `src/sync/ordSync.ts`. See CHANGELOG.

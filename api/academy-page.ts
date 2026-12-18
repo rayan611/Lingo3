@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises'
 import path from 'node:path'
+import {ACADEMY_MARKETPLACE_VISIBLE,MARKETPLACE_ROUTES} from '../src/academy/visibility.js'
 const origin='https://lingo3.com'
 const locales=['en','fa','sv','de']
 const names:Record<string,Record<string,string>>={en:{home:'Lingo3 Academy',posts:'Learning articles',courses:'Language courses',teachers:'Language teachers',about:'About Lingo3 Academy',path:'Find your learning path',pricing:'Pricing',resources:'Learning resources',contact:'Contact'},fa:{home:'آکادمی لینگو۳',posts:'مطالب آموزشی',courses:'دوره‌های زبان',teachers:'استادهای زبان',about:'دربارهٔ آکادمی لینگو۳',path:'مسیر یادگیری',pricing:'هزینهٔ دوره‌ها',resources:'منابع آموزشی',contact:'تماس'},sv:{home:'Lingo3 Academy',posts:'Lärartiklar',courses:'Språkkurser',teachers:'Språklärare',about:'Om Lingo3 Academy',path:'Hitta din studieplan',pricing:'Priser',resources:'Lärresurser',contact:'Kontakt'},de:{home:'Lingo3 Academy',posts:'Lernartikel',courses:'Sprachkurse',teachers:'Sprachlehrkräfte',about:'Über Lingo3 Academy',path:'Lernweg finden',pricing:'Preise',resources:'Lernmaterial',contact:'Kontakt'}}
@@ -39,8 +40,8 @@ export default async function handler(req:{method?:string;url?:string;query:Reco
  try{
  if(q('sitemap')==='1'){
   const urls=new Set<string>([origin+'/'])
-  for(const l of locales)for(const r of ['','/posts','/courses','/teachers','/about','/path','/pricing','/resources','/contact'])urls.add(`${origin}/academy${r}?lang=${l}`)
-  for(const table of ['academy_post_translations','academy_courses','academy_teachers']){
+  for(const l of locales)for(const r of ['','/posts','/courses','/teachers','/about','/path','/pricing','/resources','/contact'].filter(r=>ACADEMY_MARKETPLACE_VISIBLE||!MARKETPLACE_ROUTES.includes(r.slice(1))))urls.add(`${origin}/academy${r}?lang=${l}`)
+  for(const table of ACADEMY_MARKETPLACE_VISIBLE?['academy_post_translations','academy_courses','academy_teachers']:['academy_post_translations']){
    for(let offset=0;offset<50000;offset+=1000){
     const query=table==='academy_post_translations'?'select=post_id,locale&status=eq.published&order=post_id,locale':table==='academy_courses'?'select=id,title_i18n,description_i18n&status=eq.active&order=id':'select=id,intro_i18n&status=eq.active&order=id'
     const batch=await rows(table,`${query}&limit=1000&offset=${offset}`)
@@ -53,8 +54,9 @@ export default async function handler(req:{method?:string;url?:string;query:Reco
  let shell:string
  try{shell=await readFile(path.join(process.cwd(),'dist/index.html'),'utf8')}catch{const r=await fetch(origin+'/index.html',{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('Shell unavailable');shell=await r.text()}
  const parts=suffix.split('/'),kind=parts[0]||'home',id=parts[1],url=root?origin+'/':`${origin}/academy${route}?lang=${lang}`
- let title=root?'Lingo3 — learn up to 3 languages':names[lang][kind]||names[lang].home,description=root?'Learn up to three languages from your own words with offline vocabulary practice and spaced review.':defaultDescriptions[lang]?.[kind]||title,content='',schema:unknown,alternates=root?[]:locales.map(l=>({locale:l,url:`${origin}/academy${route}?lang=${l}`})),noindex=['my','admin'].includes(kind)&&!root,status=200,image:string|undefined
- if(root){content='<p>Learn languages using your own vocabulary, offline practice and spaced review.</p><p><a href="/academy">Explore Lingo3 Academy courses and teachers</a></p>'}
+ let title=root?'Lingo3 — learn up to 3 languages':names[lang][kind]||names[lang].home,description=root?'Learn up to three languages from your own words with offline vocabulary practice and spaced review.':defaultDescriptions[lang]?.[kind]||title,content='',schema:unknown,alternates=root?[]:locales.map(l=>({locale:l,url:`${origin}/academy${route}?lang=${l}`})),noindex=(['my','admin'].includes(kind)||(!ACADEMY_MARKETPLACE_VISIBLE&&MARKETPLACE_ROUTES.includes(kind)))&&!root,status=200,image:string|undefined
+ if(root){content=`<p>Learn languages using your own vocabulary, offline practice and spaced review.</p><p><a href="/academy">${ACADEMY_MARKETPLACE_VISIBLE?'Explore Lingo3 Academy courses and teachers':'Explore Lingo3 Academy'}</a></p>`}
+ else if(noindex){/* hidden or private page: plain shell, no catalogue text */}
  else if(id&&['posts','courses','teachers'].includes(kind)){
   if(!/^[0-9a-f-]{36}$/i.test(id)){status=404;noindex=true}else if(kind==='posts'){
    const translations=await rows('academy_post_translations',`select=*&post_id=eq.${id}&status=eq.published`),x=translations.find(x=>x.locale===lang)
@@ -84,7 +86,7 @@ export default async function handler(req:{method?:string;url?:string;query:Reco
   }
   if(schema&&typeof schema==='object'){const type=(schema as Record<string,unknown>)['@type'];schema={...(schema as Record<string,unknown>),...(type==='Article'?{headline:title}:{name:title}),description,...(image?{image}:{} )}}
  }
- if(!content&&!noindex)content=`<p>${escapeHtml(description)}</p><nav>${['courses','teachers','posts','about','contact'].map(r=>`<p><a href="/academy/${r}?lang=${lang}">${escapeHtml(names[lang][r])}</a></p>`).join('')}</nav>`
+ if(!content&&!noindex)content=`<p>${escapeHtml(description)}</p><nav>${['courses','teachers','posts','about','contact'].filter(r=>ACADEMY_MARKETPLACE_VISIBLE||!MARKETPLACE_ROUTES.includes(r)).map(r=>`<p><a href="/academy/${r}?lang=${lang}">${escapeHtml(names[lang][r])}</a></p>`).join('')}</nav>`
  if(noindex)alternates=[]
  res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex?'private, no-store':'public, s-maxage=60');res.setHeader('X-Robots-Tag',noindex?'noindex, nofollow':'index, follow')
  return res.status(status).send(renderPage(shell,{title,description,locale:lang,url,content,alternates,schema,noindex,image}))

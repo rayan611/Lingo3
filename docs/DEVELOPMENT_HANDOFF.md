@@ -1,3 +1,9 @@
+## 2026-12-18 — Courses and teachers hidden (v0.8.2)
+
+See CHANGELOG. **Implemented and tested on branch `claude/project-thread-ndavg7`; not merged or deployed.** One switch `src/academy/visibility.ts` (D-12). **Tested:** `npm test` with the switch off and on (navigation, behaviour and SEO checks follow the switch), typecheck, build. **Not verified:** a real phone, signed-in screens with real data. **Signed-in home** still shows the class summary (Today card, upcoming classes, homework) for students who have classes; it is empty for others and is the place where the planned daily practice will go. **Next action:** owner review of the PR; then the daily-practice plan (word list, practice journal, daily test) once approved.
+
+**Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (catalogue routes now open Academy home).
+
 ## 2026-12-02 — Ordberättelser (v0.8.1)
 
 See CHANGELOG. **Implemented, merged (PR #76, 651c4b89) and deployed to production as dpl_C6sgJijW1PpfzSCHGkibBU9zAksa (READY, 2026-12-02); live version file and real model output not yet checked.** **Database:** migration `20261201120000_ordberattelser.sql` applied to the Lingo3 project (table `ord_items`, RLS owner-only; existing `stamp_synced_at` reused). **Tested:** `npm test` (includes new `check-ord.ts`: scheduling, queue, glossary merge per language, endpoint validation, sync reconcile on fake IndexedDB), typecheck, build. **Not verified:** real model answers (needs a signed-in session and provider keys), real phone/RTL layout of the word card for Persian, a second device syncing. **Risks:** preview builds share the production Supabase project; merging `main` is a release. **Next action:** open a preview, sign in, press "Ny text", tap words with e.g. Persian + Italian selected, review a card, then check a second device receives the deck.
