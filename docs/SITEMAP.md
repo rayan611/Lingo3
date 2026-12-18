@@ -1,3 +1,5 @@
+2026-12-18 review v0.8.5: `/academy/resources` hidden with the catalogue (About menu: How it works · Contact). `/academy/my` and Profile show the practice report instead of the student/teacher space while D-12 is on. Signed-in home has no class summary.
+
 2026-12-18 review v0.8.4: `/academy/practice` Today tab: goal, topic chips, minutes, start of the daily test, and seven mode buttons (sentence, writing, reading, grammar, vocabulary, review, level check); Journal tab gains Teaching notes. No new URL.
 
 2026-12-18 review v0.8.3: new Academy page `/academy/practice` (Today's practice: Today · Word list · Journal · Progress), in the top menu after Home and in the signed-in bottom bar instead of Level check while D-12 is on (Home · Today's practice · My Academy · Profile). Guests see a sign-in prompt there.

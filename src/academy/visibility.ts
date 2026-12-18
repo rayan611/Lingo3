@@ -4,4 +4,4 @@
 export const ACADEMY_MARKETPLACE_VISIBLE: boolean = false
 
 /** Visitor and student routes that belong to the hidden course/teacher catalogue. */
-export const MARKETPLACE_ROUTES: readonly string[] = ['courses', 'teachers', 'levels', 'pricing']
+export const MARKETPLACE_ROUTES: readonly string[] = ['courses', 'teachers', 'levels', 'pricing', 'resources']

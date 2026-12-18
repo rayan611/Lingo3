@@ -46,7 +46,7 @@ const page=()=>tree.root.find(n=>n.props.className==='academy').props['data-page
 async function mount(nextRole,url='/academy'){role=nextRole;reset(url);await act(async()=>{tree=TestRenderer.create(React.createElement(Academy,{userId:role==='guest'?null:role==='teacher'?'teacher-user':'student-user',email:role+'@example.invalid'}),{createNodeMock:()=>({querySelectorAll:()=>[],querySelector:()=>null,scrollIntoView:()=>{}})})});await flush()}
 async function unmount(){await act(async()=>tree.unmount())}
 const allRoutes=[['Home','home','/academy'],['Find your learning path','path','/academy/path'],['Courses','courses','/academy/courses'],['Teachers','teachers','/academy/teachers'],['Personal space','personal','/academy/my'],['How it works','about','/academy/about'],['Pricing','pricing','/academy/pricing'],['Resources','resources','/academy/resources'],['Contact','contact','/academy/contact'],["Today's practice",'practice','/academy/practice']]
-const hiddenRoutes=['courses','teachers','pricing'],routes=marketplaceVisible?allRoutes:allRoutes.filter(([,p])=>!hiddenRoutes.includes(p))
+const hiddenRoutes=['courses','teachers','pricing','resources'],routes=marketplaceVisible?allRoutes:allRoutes.filter(([,p])=>!hiddenRoutes.includes(p))
 try{
  for(const r of ['guest','student','teacher','admin']){
   await mount(r)

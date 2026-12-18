@@ -37,12 +37,14 @@ const AdminLifecycleChunk = lazyScreen(() => import('./AcademyAdminLifecycle'), 
 const UsersChunk = lazyScreen(() => import('./AcademyUsers'), 'AcademyUsers')
 const PostsChunk = lazyScreen(() => import('./AcademyPosts'), 'AcademyPosts')
 const PracticeChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPractice')
+const PracticeReportChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPracticeReport')
 const AcademyPortal = lazyPanel<ComponentProps<typeof PortalChunk>>(PortalChunk)
 const AcademySeoManager = lazyPanel<ComponentProps<typeof SeoManagerChunk>>(SeoManagerChunk)
 const AcademyAdminLifecycle = lazyPanel<ComponentProps<typeof AdminLifecycleChunk>>(AdminLifecycleChunk)
 const AcademyUsers = lazyPanel<ComponentProps<typeof UsersChunk>>(UsersChunk)
 const AcademyPosts = lazyPanel<ComponentProps<typeof PostsChunk>>(PostsChunk)
 const AcademyPractice = lazyPanel<ComponentProps<typeof PracticeChunk>>(PracticeChunk)
+const AcademyPracticeReport = lazyPanel<ComponentProps<typeof PracticeReportChunk>>(PracticeReportChunk)
 
 import type { Locale } from './types'
 import { C } from './copy'
@@ -84,7 +86,7 @@ const ACADEMY_PATHS: Record<AcademyPage, string> = {
   resources: '/academy/resources',
   contact: '/academy/contact'
 }
-const MARKETPLACE_PAGES: ReadonlySet<AcademyPage> = new Set(['courses', 'teachers', 'courseDetail', 'teacherDetail', 'pricing'])
+const MARKETPLACE_PAGES: ReadonlySet<AcademyPage> = new Set(['courses', 'teachers', 'courseDetail', 'teacherDetail', 'pricing', 'resources'])
 /** While the catalogue is hidden, its routes open the Academy home instead (data and admin tools are kept). */
 function academyPageFromPath(pathname: string): AcademyPage {
   const page = academyPageFromPathRaw(pathname)
@@ -938,7 +940,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <div className="academy-menu">
               <button onClick={() => go('about')}>{t.how}</button>
               {ACADEMY_MARKETPLACE_VISIBLE && <button onClick={() => go('pricing')}>{t.pricing}</button>}
-              <button onClick={() => go('resources')}>{t.resources}</button>
+              {ACADEMY_MARKETPLACE_VISIBLE && <button onClick={() => go('resources')}>{t.resources}</button>}
               <button onClick={() => go('contact')}>{t.contact}</button>
             </div>
           </details>
@@ -1253,7 +1255,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 <option value="fa">فارسی</option>
               </select>
             </section>
-            {userId && (
+            {userId && ACADEMY_MARKETPLACE_VISIBLE && (
               <section className="academy-section">
                 <AcademyPortal
                   locale={locale}
@@ -1956,15 +1958,20 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                   <h3>{{ fa: 'پروفایل', en: 'Profile', sv: 'Profil', de: 'Profil' }[locale]}</h3>
                   <p>{displayName || email}</p>
                   <p>{email}</p>
-                  <button type="button" onClick={() => setPersonalMode('full')}>
-                    {t.personal}
-                  </button>
+                  {ACADEMY_MARKETPLACE_VISIBLE && (
+                    <button type="button" onClick={() => setPersonalMode('full')}>
+                      {t.personal}
+                    </button>
+                  )}
                   <button type="button" onClick={() => void supabase().auth.signOut()}>
                     {t.logout}
                   </button>
                 </section>
               )}
-              {isAdmin && personalMode === 'full' && (
+              {userId && !ACADEMY_MARKETPLACE_VISIBLE && (
+                <AcademyPracticeReport key={userId} locale={locale} userId={userId} onOpen={() => go('practice')} />
+              )}
+              {ACADEMY_MARKETPLACE_VISIBLE && isAdmin && personalMode === 'full' && (
                 <div className="academy-card-actions academy-space-switch" role="group" aria-label={t.mine}>
                   <button
                     type="button"
@@ -1992,7 +1999,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                     {t.login}
                   </button>
                 </div>
-              ) : personalMode === 'profile' ? null : (
+              ) : personalMode === 'profile' || !ACADEMY_MARKETPLACE_VISIBLE ? null : (
                 <AcademyPortal
                   key={userId + focusSpace + spaceView + String(isAdmin) + personalMode}
                   presentation={personalMode === 'courses' ? 'courses' : 'full'}

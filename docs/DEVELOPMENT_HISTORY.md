@@ -1,3 +1,7 @@
+## 2026-12-18 — No course/teacher screens left; practice report in My Academy (v0.8.5)
+
+Owner: nothing about courses, teachers or earlier courses may remain visible; My Academy / Profile show the practice journal report and trend. See CHANGELOG.
+
 ## 2026-12-18 — Practice modes like the owner's routine (v0.8.4)
 
 Owner compared Academy practice with their own "Språkstig" routine and asked for the missing parts except role-play: modes, follow-up sentence, teaching notes, goal and topic, light review after a break, word forms, five-sentence level check. See CHANGELOG.
