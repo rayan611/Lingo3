@@ -6,6 +6,8 @@ import {build} from 'esbuild'
 import React from 'react'
 import TestRenderer,{act} from 'react-test-renderer'
 import {renderToStaticMarkup} from 'react-dom/server'
+// D-12: courses and teachers can be hidden from visitors and students; the checks follow the switch.
+const marketplaceVisible=/ACADEMY_MARKETPLACE_VISIBLE: boolean = true/.test(fs.readFileSync(new URL('../src/academy/visibility.ts',import.meta.url),'utf8'))
 
 // Real React components and effects; only the database transport is replaced.
 // SQL role policies are tested separately in check-academy-workflow.sql.
@@ -103,7 +105,7 @@ try{
  let opened='';let browsed=false
  await act(async()=>{tree=TestRenderer.create(React.createElement(AcademyPortal,{...base,userId:'student-a',selfTeacher:undefined,presentation:'summary',onBrowse:()=>{browsed=true},onOpenSpace:id=>{opened=id}}))});await flush();await flush()
  assert.match(text(tree.toJSON()),/Upcoming classes/);assert.match(text(tree.toJSON()),/Homework to do/);assert.match(text(tree.toJSON()),/20\s*%/);assert.doesNotMatch(text(tree.toJSON()),/Student B/)
- await act(async()=>tree.root.findAllByType('button').find(n=>text(n).includes('Add course')).props.onClick());assert(browsed);await act(async()=>exactButton('Learning Space').props.onClick());assert.equal(opened,'space-a');await act(async()=>tree.unmount())
+ if(marketplaceVisible){await act(async()=>tree.root.findAllByType('button').find(n=>text(n).includes('Add course')).props.onClick());assert(browsed)}else assert(!tree.root.findAllByType('button').some(n=>text(n).includes('Add course')),'My courses card must stay hidden while the catalogue is hidden (D-12)');await act(async()=>exactButton('Learning Space').props.onClick());assert.equal(opened,'space-a');await act(async()=>tree.unmount())
  await act(async()=>{tree=TestRenderer.create(React.createElement(AcademyPortal,{...base,userId:'admin',selfTeacher:undefined,isAdmin:true,initialSpaceId:'space-b'}))});await flush();await flush()
  assert.match(text(tree.toJSON()),/Classroom management/);assert(tree.root.findAllByType('option').some(o=>o.props.value==='space-a'));assert(tree.root.findAllByType('option').some(o=>o.props.value==='space-b'))
  const adminSelect=tree.root.findAllByType('select').find(n=>n.findAllByType('option').some(o=>o.props.value==='space-a'))

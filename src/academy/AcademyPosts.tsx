@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../auth/supabase'
 import { navigateProduct } from '../lib/productNavigation'
 import { AcademyShare } from './AcademyShare'
+import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
 type Locale = 'en' | 'fa' | 'sv' | 'de'
 const words = {
   en: {
@@ -227,9 +228,11 @@ export function AcademyPosts({ locale, id }: { locale: Locale; id?: string }) {
       ) : !visible.length ? (
         <div className="academy-empty">
           <p>{id ? t.missing : t.empty}</p>
-          <button type="button" onClick={() => navigateProduct('/academy/courses')}>
-            {{ fa: 'مشاهده دوره‌ها', en: 'Explore courses', sv: 'Se kurser', de: 'Kurse ansehen' }[locale]}
-          </button>
+          {ACADEMY_MARKETPLACE_VISIBLE && (
+            <button type="button" onClick={() => navigateProduct('/academy/courses')}>
+              {{ fa: 'مشاهده دوره‌ها', en: 'Explore courses', sv: 'Se kurser', de: 'Kurse ansehen' }[locale]}
+            </button>
+          )}
         </div>
       ) : (
         <div className={id ? '' : 'academy-grid'}>

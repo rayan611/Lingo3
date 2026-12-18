@@ -1,3 +1,15 @@
+## 2026-12-18 — Practice modes (v0.8.4)
+
+All modes of the owner's practice routine except role-play are in `/academy/practice`. Open: role-play, import of the owner's existing journal and word sheet, reminders.
+
+## 2026-12-18 — Daily practice built (v0.8.3)
+
+Owner approved phases 1 and 2 together: `/academy/practice` with word list, practice journal, 10/20/30-minute daily test and AI sentence/writing correction (D-13). Next: owner tries it on a phone; possible phase 3: reminders, other languages, import of the owner's existing journal.
+
+## 2026-12-18 — Catalogue hidden; daily practice proposed (v0.8.2)
+
+Courses and teachers hidden from visitors and students (D-12); data kept. Proposed next: personal word list, practice journal and short daily test in Academy (awaiting owner approval).
+
 ## 2026-11-25 — Phased improvement plan (documentation revision; v0.7.19)
 
 Current plan of record: `docs/ACADEMY_IMPROVEMENT_PLAN.md` (Phase 0 foundation, 1 class → word bank, 2 navigation and enrolment, 3 trust and progress, 4 growth, 5 later). Nothing implemented yet.

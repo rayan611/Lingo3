@@ -6,6 +6,8 @@ import postcss from 'postcss'
 import {build} from 'esbuild'
 import React from 'react'
 import TestRenderer,{act} from 'react-test-renderer'
+// D-12: courses and teachers can be hidden from visitors and students; the checks follow the switch.
+const marketplaceVisible=/ACADEMY_MARKETPLACE_VISIBLE: boolean = true/.test(fs.readFileSync('src/academy/visibility.ts','utf8'))
 const pause=n=>new Promise(r=>setTimeout(r,n)),listeners=new Map(),local=new Map(),calls=[]
 let stack=[],index=0,role='guest'
 const location={origin:'https://qa.invalid',pathname:'/academy',search:'',href:'https://qa.invalid/academy'}
@@ -43,13 +45,14 @@ const click=async(label)=>{const b=find(label);assert(b,'Button exists: '+label)
 const page=()=>tree.root.find(n=>n.props.className==='academy').props['data-page']
 async function mount(nextRole,url='/academy'){role=nextRole;reset(url);await act(async()=>{tree=TestRenderer.create(React.createElement(Academy,{userId:role==='guest'?null:role==='teacher'?'teacher-user':'student-user',email:role+'@example.invalid'}),{createNodeMock:()=>({querySelectorAll:()=>[],querySelector:()=>null,scrollIntoView:()=>{}})})});await flush()}
 async function unmount(){await act(async()=>tree.unmount())}
-const routes=[['Home','home','/academy'],['Find your learning path','path','/academy/path'],['Courses','courses','/academy/courses'],['Teachers','teachers','/academy/teachers'],['Personal space','personal','/academy/my'],['How it works','about','/academy/about'],['Pricing','pricing','/academy/pricing'],['Resources','resources','/academy/resources'],['Contact','contact','/academy/contact']]
+const allRoutes=[['Home','home','/academy'],['Find your learning path','path','/academy/path'],['Courses','courses','/academy/courses'],['Teachers','teachers','/academy/teachers'],['Personal space','personal','/academy/my'],['How it works','about','/academy/about'],['Pricing','pricing','/academy/pricing'],['Resources','resources','/academy/resources'],['Contact','contact','/academy/contact'],["Today's practice",'practice','/academy/practice']]
+const hiddenRoutes=['courses','teachers','pricing'],routes=marketplaceVisible?allRoutes:allRoutes.filter(([,p])=>!hiddenRoutes.includes(p))
 try{
  for(const r of ['guest','student','teacher','admin']){
   await mount(r)
   const mobile=()=>tree.root.find(n=>n.props.className==='academy-bottom-nav')
   const mobileButton=label=>mobile().findAllByType('button').find(n=>text(n)===label)
-  for(const [label,expected] of (r==='guest'?[['Courses','courses'],['Teachers','teachers'],['Home','home']]:[['My courses','personal'],['My Academy','personal'],['Profile','personal'],['Home','home']])){
+  for(const [label,expected] of (marketplaceVisible?(r==='guest'?[['Courses','courses'],['Teachers','teachers'],['Home','home']]:[['My courses','personal'],['My Academy','personal'],['Profile','personal'],['Home','home']]):(r==='guest'?[['Find your learning path','path'],['Learning articles','posts'],['Home','home']]:[["Today's practice",'practice'],['My Academy','personal'],['Profile','personal'],['Home','home']]))){
    await act(async()=>mobileButton(label).props.onClick());await flush();assert.equal(page(),expected);assert.equal(mobileButton(label).props['aria-current'],'page');checks+=2
   }
   if(r!=='guest'){
@@ -63,12 +66,15 @@ try{
   await click('Settings ⚙');assert(tree.root.findAll(n=>n.props['aria-label']==='Academy settings').length)
   await act(async()=>emit({type:'keydown',key:'Escape'}));assert.equal(tree.root.findAll(n=>n.props['aria-label']==='Academy settings').length,0)
   await act(async()=>history.forward());await click('Close settings');assert.equal(history.state.academySettings,undefined)
+  if(!marketplaceVisible){assert(!find('Courses')&&!find('Teachers')&&!find('Pricing')&&!find('Request trial'),'Catalogue hidden for '+r);checks++}
+  else{
   await click('Teachers');await click('Request trial');assert.equal(history.state.academyDialog.type,r==='guest'?'login':'booking')
   await act(async()=>history.back());assert.equal(tree.root.findAllByType('form').length,0)
   await act(async()=>history.forward());const booking=tree.root.findByType('form')
   if(r==='guest'){assert(!calls.some(c=>c.table==='academy_bookings'&&c.action==='insert'))}
   else{await act(async()=>tree.root.findByProps({type:'datetime-local'}).props.onChange({target:{value:'2099-01-02T15:30'}}));await act(async()=>booking.props.onSubmit({preventDefault(){}}));assert(calls.some(c=>c.table==='academy_bookings'&&c.payload?.course_id==='course'));assert.equal(page(),'personal');assert(!history.state.academyDialog)}
   await act(async()=>{if(history.state.academyDialog)history.back()})
+  }
   if(r==='guest'){
    await click('Log in');assert.equal(history.state.academyDialog.type,'login');await act(async()=>history.back());assert.equal(tree.root.findAllByType('form').length,0);await act(async()=>history.forward())
    await act(async()=>tree.root.findByProps({type:'email'}).props.onChange({target:{value:' qa@example.invalid '}}));await act(async()=>tree.root.findByProps({type:'password'}).props.onChange({target:{value:'password-test'}}));await act(async()=>tree.root.findByType('form').props.onSubmit({preventDefault(){}}));assert(calls.some(c=>c.auth==='in'&&c.args[0]==='qa@example.invalid'));await click('Forgot your password?');await act(async()=>tree.root.findByProps({type:'email'}).props.onChange({target:{value:' qa@example.invalid '}}));await act(async()=>tree.root.findByType('form').props.onSubmit({preventDefault(){}}));assert(calls.some(c=>c.auth==='reset'&&c.args[0]==='qa@example.invalid'))
@@ -76,11 +82,14 @@ try{
   }else{await click('Log out');assert(calls.some(c=>c.auth==='out'))}
   await click('Lingo3 App');assert.equal(location.pathname,'/');assert(history.state.lingo3DirectApp);assert(!history.state.academyDialog&&!history.state.academySettings);await unmount()
  }
+ if(!marketplaceVisible){for(const url of ['/academy/courses','/academy/teachers','/academy/pricing','/academy/levels','/academy/courses/course','/academy/teachers/teacher']){await mount('guest',url);assert.equal(page(),'home');assert.equal(location.pathname,'/academy');assert(!find('Request trial'));await unmount();checks+=3}}
+ else{
  await mount('guest','/academy/teachers');await click('Request trial');assert.equal(history.state.academyDialog.type,'login');role='student';await act(async()=>tree.update(React.createElement(Academy,{userId:'student-user',email:'student@example.invalid'})));await flush();assert.equal(history.state.academyDialog.type,'booking');assert.equal(history.state.academyDialog.teacherId,'teacher');assert(tree.root.findAllByType('form').length===1);await unmount();checks+=4
  for(const [,expected,url]of routes){await mount('guest',url);assert.equal(page(),expected);await unmount();checks++}
- await mount('guest','/academy/levels');assert.equal(page(),'courses');assert(!find('Levels'));await unmount();
+ await mount('guest','/academy/levels');assert.equal(page(),'courses');assert(!find('Levels'));await unmount()
+ }
  await mount('student','/academy/admin');assert(!find('Save course'));await click('Personal space');assert.equal(page(),'personal');await unmount()
- await mount('guest','/academy/posts?lang=fa');await click('مدرس‌ها');assert.equal(location.search,'?lang=fa');assert(find('دوره‌ها'));await act(async()=>history.back());assert.equal(location.search,'?lang=fa');await click('اپ Lingo3');assert.equal(location.search,'');await unmount();checks+=3
+ await mount('guest','/academy/posts?lang=fa');await click(marketplaceVisible?'مدرس‌ها':'مسیر یادگیری من');assert.equal(location.search,'?lang=fa');assert(marketplaceVisible?find('دوره‌ها'):!find('دوره‌ها'));await act(async()=>history.back());assert.equal(location.search,'?lang=fa');await click('اپ Lingo3');assert.equal(location.search,'');await unmount();checks+=3
  const css=postcss.parse(fs.readFileSync('src/academy/academy.css','utf8'));css.walkRules(r=>{if(/keyframes$/.test(r.parent?.name||''))return;r.selectors.forEach(s=>assert(s.trim().startsWith('.academy'),'Academy CSS must not leak into App: '+s))})
  console.log(`PASS: ${checks} route/navigation assertions; 4 roles, direct URLs, Back/Forward, Settings/Escape, login modes/OAuth error, booking guest/submit, signout, external link formats and scoped CSS. Transport/auth are mocked; no real account or message created.`)
 }finally{if(tree)await act(async()=>tree.unmount());fs.rmSync(file,{force:true})}
