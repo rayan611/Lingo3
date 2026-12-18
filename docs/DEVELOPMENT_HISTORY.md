@@ -1,3 +1,7 @@
+## 2026-12-18 — Practice modes like the owner's routine (v0.8.4)
+
+Owner compared Academy practice with their own "Språkstig" routine and asked for the missing parts except role-play: modes, follow-up sentence, teaching notes, goal and topic, light review after a break, word forms, five-sentence level check. See CHANGELOG.
+
 ## 2026-12-18 — Academy daily practice (v0.8.3)
 
 Owner wanted the "swedish-coach" routine inside Academy: personal word list, practice journal, short daily test with AI correction. Built as `/academy/practice` with table `practice_items` (D-13). See CHANGELOG.

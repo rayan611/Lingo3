@@ -1,3 +1,5 @@
+2026-12-18 review v0.8.4: no route change; `/api/practice` gains build parts `lesson` and `assess` and grade kind `compose`.
+
 2026-12-18 review v0.8.3: new `/academy/practice` (client page, noindex, not in the sitemap); server endpoint `/api/practice` (POST, signed-in) is not a page.
 
 2026-12-18 review v0.8.2: `/academy/courses`, `/academy/teachers`, `/academy/courses/:id`, `/academy/teachers/:id`, `/academy/levels`, `/academy/pricing` → client redirect to `/academy` while `ACADEMY_MARKETPLACE_VISIBLE` is false; server marks them noindex and leaves them out of the sitemap.

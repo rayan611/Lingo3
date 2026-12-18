@@ -39,17 +39,18 @@ const LEVELS = new Set(['A1', 'A2', 'B1', 'B2'])
 const EXPLAIN: Record<string, string> = { en: 'English', fa: 'Persian (Farsi)', sv: 'simple Swedish', de: 'German' }
 const TYPES: ReadonlySet<string> = new Set(MISTAKE_TYPES)
 const TOPIC_IDS: ReadonlySet<string> = new Set(ROADMAP.map((r) => r.id))
-export const THEMES = ['work', 'energy', 'travel', 'family', 'daily life', 'health', 'school', 'shopping', 'nature', 'food']
+export const THEMES = ['work', 'energy', 'wind power', 'travel', 'family', 'daily life', 'health', 'school', 'shopping', 'nature', 'food']
 
 export type BuildReq = {
   action: 'build'; level: string; explain: string; theme: string
   words: { sv: string; meaning: string }[]
   topics: string[]
   mistakes: { type: string; wrong: string; right: string; rule: string }[]
-  counts: { fix: number; translate: number; read: number; write: number; examples: number }
+  counts: { fix: number; translate: number; read: number; write: number; examples: number; lesson: number; assess: number }
+  lessonTopic: string
 }
 export type GradeReq = {
-  action: 'grade'; level: string; explain: string; kind: 'translate' | 'write' | 'read'
+  action: 'grade'; level: string; explain: string; kind: 'translate' | 'write' | 'read' | 'compose'
   prompt: string; reference: string; answer: string; text: string
 }
 
@@ -60,8 +61,9 @@ export function parsePracticeInput(raw: unknown): { ok: true; value: BuildReq | 
   const explain = EXPLAIN[String(raw.explain)] ? String(raw.explain) : 'en'
   if (raw.action === 'build') {
     const c = isRecord(raw.counts) ? raw.counts : {}
-    const counts = { fix: int(c.fix, 6), translate: int(c.translate, 4), read: int(c.read, 4), write: int(c.write, 1), examples: int(c.examples, 12) }
-    if (counts.fix + counts.translate + counts.read + counts.write + counts.examples === 0) return { ok: false, error: 'Nothing to build.' }
+    const assess = int(c.assess, 5)
+    const counts = { fix: int(c.fix, 6), translate: assess ? 0 : int(c.translate, 5), read: int(c.read, 4), write: int(c.write, 1), examples: int(c.examples, 15), lesson: int(c.lesson, 1), assess }
+    if (counts.fix + counts.translate + counts.read + counts.write + counts.examples + counts.lesson + counts.assess === 0) return { ok: false, error: 'Nothing to build.' }
     const words = (Array.isArray(raw.words) ? raw.words : []).filter(isRecord)
       .map((w) => ({ sv: str(w.sv, 80), meaning: str(w.meaning, 120) })).filter((w) => w.sv).slice(0, 20)
     const topics = strings(raw.topics, 6, 40).filter((t) => TOPIC_IDS.has(t))
@@ -69,11 +71,13 @@ export function parsePracticeInput(raw: unknown): { ok: true; value: BuildReq | 
       .map((m) => ({ type: TYPES.has(String(m.type)) ? String(m.type) : 'other', wrong: str(m.wrong, 200), right: str(m.right, 200), rule: str(m.rule, 200) }))
       .filter((m) => m.right).slice(0, 6)
     const theme = THEMES.includes(String(raw.theme)) ? String(raw.theme) : 'daily life'
-    return { ok: true, value: { action: 'build', level, explain, theme, words, topics, mistakes, counts } }
+    const lessonTopic = TOPIC_IDS.has(String(raw.lessonTopic)) ? String(raw.lessonTopic) : (topics[0] ?? '')
+    if (counts.lesson && !lessonTopic) return { ok: false, error: 'lessonTopic is required for a lesson.' }
+    return { ok: true, value: { action: 'build', level, explain, theme, words, topics, mistakes, counts, lessonTopic } }
   }
   if (raw.action === 'grade') {
-    const kind = raw.kind === 'translate' || raw.kind === 'write' || raw.kind === 'read' ? raw.kind : null
-    if (!kind) return { ok: false, error: 'kind must be translate, write or read.' }
+    const kind = raw.kind === 'translate' || raw.kind === 'write' || raw.kind === 'read' || raw.kind === 'compose' ? raw.kind : null
+    if (!kind) return { ok: false, error: 'kind must be translate, write, read or compose.' }
     const answer = str(raw.answer, 1500)
     if (!answer) return { ok: false, error: 'answer is required.' }
     return { ok: true, value: { action: 'grade', level, explain, kind, prompt: str(raw.prompt, 600), reference: str(raw.reference, 600), answer, text: str(raw.text, 2500) } }
@@ -87,16 +91,27 @@ export function buildPrompt(r: BuildReq): string {
   const parts: string[] = [
     `You prepare a short daily Swedish practice for one adult learner at CEFR ${r.level} (target: B1). Everyday theme today: ${r.theme}. Explanations and prompts for the learner are written in ${EXPLAIN[r.explain]}. Swedish must be correct, natural and at ${r.level} level. Vary sentences; never repeat one.`,
   ]
+  if (r.counts.lesson) {
+    parts.push(`lesson: a short grammar lesson on "${topicTitle(r.lessonTopic)}" for ${r.level}. topic = "${r.lessonTopic}"; title = the point in ${EXPLAIN[r.explain]}; explain = at most three short lines in ${EXPLAIN[r.explain]} (the rule and when it is used); examples = exactly two Swedish example sentences.`)
+  }
   if (r.counts.fix) {
+    if (r.counts.lesson) {
+      parts.push(`fix: ${r.counts.fix} gap sentences in Swedish that ALL practise "${topicTitle(r.lessonTopic)}" (topic = "${r.lessonTopic}"), ordered from easy recognition to building the form. sentence = the Swedish sentence with exactly one gap written as ___ ; answer = the word or short phrase for the gap; hint = a short cue in ${EXPLAIN[r.explain]} without the answer; rule = one sentence in ${EXPLAIN[r.explain]}; type = one of ${MISTAKE_TYPES.join(', ')}; again = one more NEW gap sentence on the same rule (sentence, answer, hint) used if the learner gets this one wrong.`)
+    }
+  }
+  if (r.counts.fix && !r.counts.lesson) {
     const focus = [
       ...r.mistakes.map((m) => `a recurring mistake (${m.type}): learner wrote "${m.wrong}", correct is "${m.right}"${m.rule ? ` (${m.rule})` : ''}`),
       ...r.topics.map((t) => `grammar point: ${topicTitle(t)}`),
     ]
     parts.push(`fix: ${r.counts.fix} gap sentences in Swedish. Each one practises one of these, recurring mistakes first, with a NEW sentence (never the learner's own): ${focus.join('; ') || 'basic word order and verb forms'}.
-For each: sentence = the Swedish sentence with exactly one gap written as ___ ; answer = the one word or short phrase that fills the gap; hint = a short cue in ${EXPLAIN[r.explain]} (for example the base form of the verb in brackets, or which rule applies), without giving the answer; rule = one-sentence explanation in ${EXPLAIN[r.explain]}; type = one of ${MISTAKE_TYPES.join(', ')}; topic = the grammar point id it practises, one of ${[...TOPIC_IDS].join(', ')}.`)
+For each: sentence = the Swedish sentence with exactly one gap written as ___ ; answer = the one word or short phrase that fills the gap; hint = a short cue in ${EXPLAIN[r.explain]} (for example the base form of the verb in brackets, or which rule applies), without giving the answer; rule = one-sentence explanation in ${EXPLAIN[r.explain]}; type = one of ${MISTAKE_TYPES.join(', ')}; topic = the grammar point id it practises, one of ${[...TOPIC_IDS].join(', ')}; again = one more NEW gap sentence on the same rule (sentence, answer, hint), used if the learner gets this one wrong.`)
   }
   if (r.counts.translate) {
-    parts.push(`translate: ${r.counts.translate} short sentences for the learner to translate INTO Swedish. source = the sentence in ${r.explain === 'sv' ? 'English' : EXPLAIN[r.explain]}; answer = one natural Swedish translation; topic = the grammar point id it practises (prefer: ${r.topics.join(', ') || 'v2'}). Use these words where natural: ${r.words.slice(0, 8).map((w) => w.sv).join(', ') || 'any everyday words'}.`)
+    parts.push(`translate: ${r.counts.translate} short sentences for the learner to translate INTO Swedish. source = the sentence in ${r.explain === 'sv' ? 'English' : EXPLAIN[r.explain]}; answer = one natural Swedish translation; topic = the grammar point id it practises (prefer: ${r.topics.join(', ') || 'v2'}); again = one more NEW sentence on the same grammar point (source, answer), used if the learner gets this one wrong. Use these words where natural: ${r.words.slice(0, 8).map((w) => w.sv).join(', ') || 'any everyday words'}.`)
+  }
+  if (r.counts.assess) {
+    parts.push(`translate: exactly 5 sentences to measure the learner's level, from easy to hard, at levels A1, A1, A2, A2, B1 in that order. source = the sentence in ${r.explain === 'sv' ? 'English' : EXPLAIN[r.explain]}; answer = one natural Swedish translation; level = its CEFR level (A1, A2 or B1); topic = the grammar point id it tests. Each sentence tests a different point.`)
   }
   if (r.counts.examples) {
     const list = r.words.slice(0, r.counts.examples).map((w) => (w.meaning ? `${w.sv} (${w.meaning})` : w.sv)).join('; ')
@@ -117,7 +132,9 @@ export function gradePrompt(r: GradeReq): string {
     ? `The learner translated this into Swedish: "${r.prompt}". A model translation is "${r.reference}" (other correct translations are fine).`
     : r.kind === 'read'
       ? `The learner answered a question about this Swedish text.\nText: """${r.text}"""\nQuestion: "${r.prompt}"\nModel answer: "${r.reference}" (judge understanding; a short answer is fine).`
-      : `The learner wrote a short Swedish text for this task: "${r.prompt}".`
+      : r.kind === 'compose'
+        ? `The learner wrote one Swedish sentence of their own that should use the word "${r.prompt}" correctly (any correct form is fine).`
+        : `The learner wrote a short Swedish text for this task: "${r.prompt}".`
   return `You are a kind, honest Swedish teacher for an adult learner at CEFR ${r.level}. ${task}
 Learner's answer: """${r.answer}"""
 
@@ -127,12 +144,14 @@ Return:
 - corrected: the learner's answer with the fewest changes needed to be correct (same meaning; if already correct, repeat it).
 - errors: every real error, none invented. Each: type (one of ${MISTAKE_TYPES.join(', ')}), wrong (the learner's words), right (the corrected words), why (one short sentence in ${EXPLAIN[r.explain]}), topic (one of ${[...TOPIC_IDS].join(', ')} if it fits, else empty). Do not count style preferences as errors.
 - better: a more natural or more professional version in Swedish (may equal corrected).
-- note: one short, specific encouraging sentence in ${EXPLAIN[r.explain]} about what was right or better than before. No general praise.`
+- note: one short, specific encouraging sentence in ${EXPLAIN[r.explain]} about what was right or better than before. No general praise.
+- tip: if this answer shows a rule or usage worth remembering, one short teaching point in ${EXPLAIN[r.explain]} with a Swedish example; otherwise empty.`
 }
 
 const BUILD_PROPS = {
-  fix: { type: 'array', items: { type: 'object', properties: { sentence: { type: 'string' }, answer: { type: 'string' }, hint: { type: 'string' }, rule: { type: 'string' }, type: { type: 'string' }, topic: { type: 'string' } }, required: ['sentence', 'answer'] } },
-  translate: { type: 'array', items: { type: 'object', properties: { source: { type: 'string' }, answer: { type: 'string' }, topic: { type: 'string' } }, required: ['source', 'answer'] } },
+  fix: { type: 'array', items: { type: 'object', properties: { sentence: { type: 'string' }, answer: { type: 'string' }, hint: { type: 'string' }, rule: { type: 'string' }, type: { type: 'string' }, topic: { type: 'string' }, again: { type: 'object', properties: { sentence: { type: 'string' }, answer: { type: 'string' }, hint: { type: 'string' } } } }, required: ['sentence', 'answer'] } },
+  translate: { type: 'array', items: { type: 'object', properties: { source: { type: 'string' }, answer: { type: 'string' }, topic: { type: 'string' }, level: { type: 'string' }, again: { type: 'object', properties: { source: { type: 'string' }, answer: { type: 'string' } } } }, required: ['source', 'answer'] } },
+  lesson: { type: 'object', properties: { topic: { type: 'string' }, title: { type: 'string' }, explain: { type: 'string' }, examples: { type: 'array', items: { type: 'string' } } } },
   examples: { type: 'array', items: { type: 'object', properties: { word: { type: 'string' }, sentence: { type: 'string' }, form: { type: 'string' } }, required: ['word', 'sentence'] } },
   text: { type: 'object', properties: { title: { type: 'string' }, body: { type: 'string' }, questions: { type: 'array', items: { type: 'object', properties: { q: { type: 'string' }, answer: { type: 'string' } }, required: ['q', 'answer'] } } } },
   write: { type: 'object', properties: { task: { type: 'string' }, length: { type: 'string' }, helpers: { type: 'array', items: { type: 'string' } } } },
@@ -140,7 +159,7 @@ const BUILD_PROPS = {
 const GRADE_PROPS = {
   ok: { type: 'boolean' }, score: { type: 'number' }, corrected: { type: 'string' },
   errors: { type: 'array', items: { type: 'object', properties: { type: { type: 'string' }, wrong: { type: 'string' }, right: { type: 'string' }, why: { type: 'string' }, topic: { type: 'string' } }, required: ['type', 'right'] } },
-  better: { type: 'string' }, note: { type: 'string' },
+  better: { type: 'string' }, note: { type: 'string' }, tip: { type: 'string' },
 }
 const toolOf = (name: string, props: unknown, required: string[]): ToolSpec => ({ name, description: 'Return the result.', input_schema: { type: 'object', properties: props, required } })
 const BUILD_TOOL = toolOf('write_practice', BUILD_PROPS, [])
@@ -253,7 +272,7 @@ async function respond(req: Request): Promise<Response> {
   const required = build ? [] : ['ok', 'corrected', 'errors']
   const prompt = build ? buildPrompt(input) : gradePrompt(input)
   const temperature = build ? 0.8 : 0.1
-  const maxTokens = build ? 5000 : 2000
+  const maxTokens = build ? 7000 : 2000
 
   const result = await firstAnswer(
     PROVIDERS.map((provider) => ({
@@ -283,12 +302,25 @@ const topicOf = (v: unknown) => (TOPIC_IDS.has(String(v)) ? String(v) : '')
 export function cleanBuild(raw: unknown) {
   if (!isRecord(raw)) return null
   const list = (v: unknown) => (Array.isArray(v) ? v.filter(isRecord) : [])
+  const oneGap = (s: string) => (s.match(/_{2,}/g)?.length ?? 0) === 1
+  const fixAgain = (v: unknown) => {
+    if (!isRecord(v)) return null
+    const a = { sentence: str(v.sentence, 300), answer: str(v.answer, 80), hint: str(v.hint, 160) }
+    return a.answer && oneGap(a.sentence) ? a : null
+  }
+  const translateAgain = (v: unknown) => {
+    if (!isRecord(v)) return null
+    const a = { source: str(v.source, 300), answer: str(v.answer, 300) }
+    return a.source && a.answer ? a : null
+  }
   const fix = list(raw.fix)
-    .map((f) => ({ sentence: str(f.sentence, 300), answer: str(f.answer, 80), hint: str(f.hint, 160), rule: str(f.rule, 300), type: typeOf(f.type), topic: topicOf(f.topic) }))
-    .filter((f) => f.answer && (f.sentence.match(/_{2,}/g)?.length ?? 0) === 1).slice(0, 6)
+    .map((f) => ({ sentence: str(f.sentence, 300), answer: str(f.answer, 80), hint: str(f.hint, 160), rule: str(f.rule, 300), type: typeOf(f.type), topic: topicOf(f.topic), again: fixAgain(f.again) }))
+    .filter((f) => f.answer && oneGap(f.sentence)).slice(0, 6)
   const translate = list(raw.translate)
-    .map((t) => ({ source: str(t.source, 300), answer: str(t.answer, 300), topic: topicOf(t.topic) }))
-    .filter((t) => t.source && t.answer).slice(0, 4)
+    .map((t) => ({ source: str(t.source, 300), answer: str(t.answer, 300), topic: topicOf(t.topic), level: LEVELS.has(String(t.level)) ? String(t.level) : '', again: translateAgain(t.again) }))
+    .filter((t) => t.source && t.answer).slice(0, 5)
+  const ls = isRecord(raw.lesson) ? raw.lesson : null
+  const lesson = ls && str(ls.explain, 600) ? { topic: topicOf(ls.topic), title: str(ls.title, 160), explain: str(ls.explain, 600), examples: strings(ls.examples, 3, 300) } : null
   const examples = list(raw.examples)
     .map((e) => ({ word: str(e.word, 80), sentence: str(e.sentence, 300), form: str(e.form, 80) }))
     .filter((e) => e.word && e.sentence).slice(0, 12)
@@ -298,8 +330,8 @@ export function cleanBuild(raw: unknown) {
     : null
   const w = isRecord(raw.write) ? raw.write : null
   const write = w && str(w.task, 400) ? { task: str(w.task, 400), length: str(w.length, 60), helpers: strings(w.helpers, 8, 80) } : null
-  if (!fix.length && !translate.length && !examples.length && !text && !write) return null
-  return { fix, translate, examples, text: text && text.questions.length ? text : null, write }
+  if (!fix.length && !translate.length && !examples.length && !text && !write && !lesson) return null
+  return { fix, translate, lesson, examples, text: text && text.questions.length ? text : null, write }
 }
 
 export function cleanGrade(raw: unknown) {
@@ -308,7 +340,7 @@ export function cleanGrade(raw: unknown) {
     .map((e) => ({ type: typeOf(e.type), wrong: str(e.wrong, 200), right: str(e.right, 200), why: str(e.why, 300), topic: topicOf(e.topic) }))
     .filter((e) => e.right && e.right !== e.wrong).slice(0, 8)
   const score = typeof raw.score === 'number' && Number.isFinite(raw.score) ? Math.max(0, Math.min(1, raw.score)) : raw.ok ? 1 : 0
-  return { ok: raw.ok, score, corrected: str(raw.corrected, 1500), errors, better: str(raw.better, 1500), note: str(raw.note, 300) }
+  return { ok: raw.ok, score, corrected: str(raw.corrected, 1500), errors, better: str(raw.better, 1500), note: str(raw.note, 300), tip: str(raw.tip, 400) }
 }
 function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number, temperature: number) {
   return fetch(ANTHROPIC_URL, {

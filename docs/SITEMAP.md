@@ -1,3 +1,5 @@
+2026-12-18 review v0.8.4: `/academy/practice` Today tab: goal, topic chips, minutes, start of the daily test, and seven mode buttons (sentence, writing, reading, grammar, vocabulary, review, level check); Journal tab gains Teaching notes. No new URL.
+
 2026-12-18 review v0.8.3: new Academy page `/academy/practice` (Today's practice: Today · Word list · Journal · Progress), in the top menu after Home and in the signed-in bottom bar instead of Level check while D-12 is on (Home · Today's practice · My Academy · Profile). Guests see a sign-in prompt there.
 
 2026-12-18 review v0.8.2: Courses, Teachers, Pricing and My courses removed from Academy menus and the bottom bar (D-12); `/academy/courses`, `/academy/teachers`, their detail pages, `/academy/levels` and `/academy/pricing` open `/academy` and are left out of `/sitemap.xml`. Guest bottom bar: Home · Level check · Learning articles · Log in. Signed-in bottom bar: Home · Level check · My Academy · Profile. Admin Studio unchanged.

@@ -1,3 +1,7 @@
+## 2026-12-18 — Practice modes (v0.8.4)
+
+See CHANGELOG. Same branch and PR #79. Migration `20261218110000` (kind `note`) applied. **Tested:** `npm test` with the switch off and on, typecheck, build. **Not verified:** live model output for lessons, follow-ups and the level check; a phone. **Not built:** role-play (owner declined for now).
+
 ## 2026-12-18 — Academy daily practice (v0.8.3)
 
 See CHANGELOG. **Implemented on branch `claude/project-thread-ndavg7` (PR #79, together with v0.8.2); not merged or deployed.** Migration `20261218100000` (`public.practice_items`) is applied to the Lingo3 database; the shipped app ignores it. **Tested:** `npm test` (incl. `scripts/check-practice.ts`) with the catalogue switch off and on, typecheck, build. **Not verified:** real model calls through `/api/practice`, a phone, signed-in screens with real data. **Next action:** owner review; on deploy no new environment variable is needed (uses the existing model keys).

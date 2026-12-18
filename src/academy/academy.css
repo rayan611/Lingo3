@@ -3589,6 +3589,19 @@
   display: grid;
   gap: 12px;
 }
+.academy .ac-practice-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.academy .ac-practice-modes .ac-btn {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  text-align: start;
+  white-space: normal;
+  height: auto;
+}
 .academy .ac-practice-summary {
   display: grid;
   gap: 12px;
@@ -3687,6 +3700,9 @@
   padding-inline-start: 1.4em;
 }
 @media (max-width: 650px) {
+  .academy .ac-practice-modes {
+    grid-template-columns: 1fr;
+  }
   .academy .ac-practice-row {
     grid-template-columns: 1fr 1fr;
   }

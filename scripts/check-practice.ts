@@ -2,6 +2,11 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
+  addNote,
+  daysAway,
+  levelFromAssess,
+  lightStart,
+  modeKinds,
   addDays,
   addMistake,
   clozeFrom,
@@ -24,7 +29,7 @@ import {
   type Schedule,
   type Session
 } from '../src/practice/model.ts'
-import { buildSteps, dictationScore } from '../src/practice/session.ts'
+import { buildSteps, dictationScore, followUpOf, vocabSteps } from '../src/practice/session.ts'
 import { buildPrompt, cleanBuild, cleanGrade, gradePrompt, parsePracticeInput } from '../api/practice.ts'
 
 let checks = 0
@@ -159,6 +164,36 @@ ok(cleanBuild({}) === null, 'empty build output is refused')
 const cg = cleanGrade({ ok: false, score: 3, corrected: 'Jag bor i Malmö', errors: [{ type: 'preposition', wrong: 'på', right: 'i', why: 'stad', topic: 'preposition' }, { type: 'x', wrong: 'a', right: 'a' }] })
 ok(cg && cg.score === 1 && cg.errors.length === 1 && cg.errors[0].topic === 'preposition', 'grade output: clamped score, no non-errors')
 ok(cleanGrade({ corrected: 'x' }) === null, 'grade output needs ok')
+
+// Modes of the practice routine
+ok(modeKinds('sentence', true, { words: 9, dueWords: 0, dueMistakes: 0 }).join() === 'translate,translate,translate,translate,translate', 'sentence mode: five sentences')
+ok(modeKinds('grammar', true, { words: 9, dueWords: 0, dueMistakes: 0 }).join() === 'lesson,fix,fix,fix,fix,fix', 'grammar mode: lesson then five exercises')
+ok(modeKinds('writing', true, { words: 9, dueWords: 0, dueMistakes: 0 }).join() === 'write' && modeKinds('reading', true, { words: 9, dueWords: 0, dueMistakes: 0 }).length === 4, 'writing and reading modes')
+ok(modeKinds('vocabulary', true, { words: 9, dueWords: 0, dueMistakes: 0 }).length === 15 && modeKinds('vocabulary', false, { words: 2, dueWords: 0, dueMistakes: 0 }).length === 4, 'vocabulary: up to five words, own sentence only with the model')
+ok(modeKinds('review', true, { words: 9, dueWords: 4, dueMistakes: 2 }).filter(k => k === 'fix').length === 2 && modeKinds('review', false, { words: 9, dueWords: 4, dueMistakes: 2 }).every(k => k !== 'fix'), 'review: due words and due mistakes')
+ok(modeKinds('assess', false, { words: 9, dueWords: 0, dueMistakes: 0 }).length === 0 && modeKinds('sentence', false, { words: 9, dueWords: 0, dueMistakes: 0 }).every(k => k === 'recall'), 'without the model: no level check, word steps instead')
+ok(levelFromAssess([{ level: 'A1', right: true }, { level: 'A1', right: true }, { level: 'A2', right: true }, { level: 'A2', right: false }, { level: 'B1', right: true }]) === 'A1', 'level check: a wrong A2 sentence stops at A1')
+ok(levelFromAssess([{ level: 'A1', right: true }, { level: 'A1', right: true }, { level: 'A2', right: true }, { level: 'A2', right: true }, { level: 'B1', right: true }]) === 'B1', 'level check: all right is B1')
+ok(daysAway([{ date: addDays(D, -4), minutes: 10, planned: 5, done: 5, bySkill: {}, newMistakes: 0, newWords: 0 }], D) === 4 && daysAway([], D) === Infinity, 'days since last practice')
+ok(lightStart(['fix', 'translate', 'recall', 'read', 'choice', 'recall']).slice(0, 3).every(k => k === 'recall' || k === 'choice'), 'after a break, quick word steps come first')
+const n1 = addNote([], 'Efter kan kommer infinitiv: Jag kan simma.', D, 'modal')
+const n2 = addNote(n1.list, '  efter kan kommer infinitiv: jag kan simma ', D)
+ok(n1.row !== null && n2.row === null && n2.list.length === 1, 'a teaching note is kept once')
+const fixStep = { kind: 'fix' as const, sentence: 'Jag ___ simma.', answer: 'kan', hint: '', rule: 'r', type: 'verb_tense' as const, topic: 'modal', again: { sentence: 'Hon ___ köra.', answer: 'kan', hint: '' } }
+const fu = followUpOf(fixStep)
+ok(fu !== null && fu.kind === 'fix' && fu.followUp === true && followUpOf(fu) === null, 'one follow-up sentence on the same rule, never a chain')
+ok(followUpOf({ kind: 'translate', source: 'x', answer: 'y', topic: '', level: 'A1', again: { source: 'a', answer: 'b' } }) === null, 'level-check sentences get no follow-up')
+const vs = vocabSteps([pool[0]], null)
+ok(vs[0].kind === 'recall' && !vs.some(x => x.kind === 'compose'), 'vocabulary steps: own sentence needs the model')
+const lb = parsePracticeInput({ action: 'build', level: 'A2', explain: 'fa', counts: { fix: 5, lesson: 1 }, lessonTopic: 'modal' })
+ok(lb.ok && lb.value.action === 'build' && /lesson:/.test(buildPrompt(lb.value)) && /ALL practise/.test(buildPrompt(lb.value)), 'grammar lesson prompt')
+const ab = parsePracticeInput({ action: 'build', level: 'A1', counts: { assess: 5, translate: 3 } })
+ok(ab.ok && ab.value.action === 'build' && ab.value.counts.translate === 0 && /A1, A1, A2, A2, B1/.test(buildPrompt(ab.value)), 'level-check prompt')
+ok(parsePracticeInput({ action: 'grade', level: 'A1', kind: 'compose', prompt: 'hus', answer: 'Jag har ett hus.' }).ok, 'grade accepts an own sentence')
+const cl = cleanBuild({ lesson: { topic: 'modal', title: 'kan', explain: 'line', examples: ['a', 'b'] }, fix: [{ sentence: 'Jag ___ här.', answer: 'bor', again: { sentence: 'no gap', answer: 'x' } }], translate: [{ source: 's', answer: 'a', level: 'A2', again: { source: 's2', answer: 'a2' } }] })
+ok(cl && cl.lesson?.topic === 'modal' && cl.fix[0].again === null && cl.translate[0].again?.answer === 'a2' && cl.translate[0].level === 'A2', 'build output: lesson, follow-ups checked')
+ok(cleanGrade({ ok: true, corrected: 'x', errors: [], tip: 'Efter kan: infinitiv' })?.tip === 'Efter kan: infinitiv', 'grade output keeps a teaching tip')
+ok(/'note'/.test(readFileSync('supabase/migrations/20261218110000_practice_notes.sql', 'utf8')), 'notes migration present')
 
 // Wiring
 const academy = readFileSync('src/academy/Academy.tsx', 'utf8')

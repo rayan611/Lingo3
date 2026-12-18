@@ -2,16 +2,23 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Locale } from './types'
 import { speak } from '../lib/speak'
 import {
+  ASSESS_LEVELS,
   LEVELS,
   MINUTES,
+  MODES,
   PLAN,
   RULE_TYPES,
   ROADMAP,
   STEP_SKILL,
   addMistake,
+  addNote,
   dayKey,
+  daysAway,
   isDue,
+  levelFromAssess,
+  lightStart,
   mergeWords,
+  modeKinds,
   nextTopics,
   normalise,
   pickWords,
@@ -26,6 +33,8 @@ import {
   type Minutes,
   type Mistake,
   type MistakeType,
+  type Mode,
+  type Profile,
   type PracticeWord,
   type Session,
   type Skill,
@@ -33,7 +42,7 @@ import {
   type Topic,
   type WordSource
 } from '../practice/model'
-import { buildSteps, dictationScore, type Step } from '../practice/session'
+import { buildSteps, dictationScore, followUpOf, vocabSteps, type Step } from '../practice/session'
 import {
   buildItems,
   gradeAnswer,
@@ -41,6 +50,7 @@ import {
   loadBank,
   loadJournal,
   mistakeRow,
+  noteRow,
   saveItems,
   saveProfile,
   sessionRow,
@@ -122,8 +132,77 @@ const T = {
     translate: { en: 'Translate into Swedish:', sv: 'Översätt till svenska:', fa: 'به سوئدی ترجمه کن:', de: 'Übersetze ins Schwedische:' },
     read: { en: 'Read and answer in Swedish:', sv: 'Läs och svara på svenska:', fa: 'بخوان و به سوئدی جواب بده:', de: 'Lies und antworte auf Schwedisch:' },
     dictation: { en: 'Listen and write what you hear:', sv: 'Lyssna och skriv det du hör:', fa: 'گوش کن و همان را بنویس:', de: 'Hör zu und schreib, was du hörst:' },
-    write: { en: 'Write a short text:', sv: 'Skriv en kort text:', fa: 'یک متن کوتاه بنویس:', de: 'Schreib einen kurzen Text:' }
+    write: { en: 'Write a short text:', sv: 'Skriv en kort text:', fa: 'یک متن کوتاه بنویس:', de: 'Schreib einen kurzen Text:' },
+    lesson: { en: 'Grammar point:', sv: 'Grammatik:', fa: 'نکته‌ی گرامر:', de: 'Grammatikpunkt:' },
+    compose: { en: 'Write your own Swedish sentence with', sv: 'Skriv en egen mening med', fa: 'یک جمله‌ی سوئدی از خودت بساز با', de: 'Schreib einen eigenen schwedischen Satz mit' }
   } as Record<StepKind, L>,
+  modes: {
+    today: { en: "Today's practice", sv: 'Dagens övning', fa: 'تمرین امروز', de: 'Heutige Übung' },
+    sentence: { en: 'Sentence practice', sv: 'Meningsövning', fa: 'تمرین جمله', de: 'Satzübung' },
+    writing: { en: 'Writing practice', sv: 'Skrivövning', fa: 'تمرین نوشتن', de: 'Schreibübung' },
+    reading: { en: 'Reading', sv: 'Läsförståelse', fa: 'درک متن', de: 'Leseverstehen' },
+    grammar: { en: 'Grammar', sv: 'Grammatik', fa: 'گرامر سوئدی', de: 'Grammatik' },
+    vocabulary: { en: 'Vocabulary', sv: 'Ordförråd', fa: 'واژگان سوئدی', de: 'Wortschatz' },
+    review: { en: 'Review', sv: 'Repetition', fa: 'مرور سوئدی', de: 'Wiederholung' },
+    assess: { en: 'Level check (5 sentences)', sv: 'Nivåtest (5 meningar)', fa: 'سنجش سطح (۵ جمله)', de: 'Niveautest (5 Sätze)' }
+  } as Record<Mode, L>,
+  modeInfo: {
+    today: { en: 'A mixed test of all skills.', sv: 'Ett blandat test av alla färdigheter.', fa: 'تست ترکیبی همه‌ی مهارت‌ها.', de: 'Ein gemischter Test aller Fertigkeiten.' },
+    sentence: { en: 'Five sentences to translate, with corrections.', sv: 'Fem meningar att översätta, med rättning.', fa: 'پنج جمله برای ترجمه، با تصحیح.', de: 'Fünf Sätze zum Übersetzen, mit Korrektur.' },
+    writing: { en: 'One short text on a topic, corrected.', sv: 'En kort text om ett ämne, rättad.', fa: 'یک متن کوتاه درباره‌ی یک موضوع، با تصحیح.', de: 'Ein kurzer Text zu einem Thema, korrigiert.' },
+    reading: { en: 'A new text and questions in Swedish.', sv: 'En ny text och frågor på svenska.', fa: 'یک متن تازه و سؤال‌های سوئدی.', de: 'Ein neuer Text und Fragen auf Schwedisch.' },
+    grammar: { en: 'A three-line lesson and five exercises.', sv: 'En kort genomgång och fem övningar.', fa: 'توضیح سه‌خطی و پنج تمرین.', de: 'Eine kurze Erklärung und fünf Übungen.' },
+    vocabulary: { en: 'Up to five words: meaning, gap, own sentence.', sv: 'Upp till fem ord: betydelse, lucka, egen mening.', fa: 'تا پنج واژه: معنی، جای خالی، جمله‌ی خودت.', de: 'Bis zu fünf Wörter: Bedeutung, Lücke, eigener Satz.' },
+    review: { en: 'Words and mistakes that are due.', sv: 'Ord och fel som ska repeteras.', fa: 'لغت‌ها و اشتباه‌هایی که موعد مرورشان است.', de: 'Fällige Wörter und Fehler.' },
+    assess: { en: 'Five sentences from easy to hard set your level.', sv: 'Fem meningar från lätt till svår ger din nivå.', fa: 'پنج جمله از آسان به سخت، سطحت را تعیین می‌کند.', de: 'Fünf Sätze von leicht bis schwer bestimmen dein Niveau.' }
+  } as Record<Mode, L>,
+  chooseMode: { en: 'What would you like to practise?', sv: 'Vad vill du öva?', fa: 'چه چیزی تمرین کنیم؟', de: 'Was möchtest du üben?' },
+  goal: { en: "Today's goal", sv: 'Dagens mål', fa: 'هدف امروز', de: 'Heutiges Ziel' },
+  goalReview: { en: 'review', sv: 'repetera', fa: 'مرور', de: 'Wiederholung' },
+  welcomeBack: {
+    en: 'Welcome back! We start with a light review.',
+    sv: 'Välkommen tillbaka! Vi börjar med en lätt repetition.',
+    fa: 'خوش برگشتی! با یک مرور سبک شروع می‌کنیم.',
+    de: 'Willkommen zurück! Wir beginnen mit einer leichten Wiederholung.'
+  },
+  theme: { en: 'Topic', sv: 'Ämne', fa: 'موضوع', de: 'Thema' },
+  themes: {
+    surprise: { en: 'Surprise me', sv: 'Överraska mig', fa: 'هر چه شد', de: 'Überrasch mich' },
+    work: { en: 'Work', sv: 'Arbete', fa: 'کار', de: 'Arbeit' },
+    energy: { en: 'Energy', sv: 'Energi', fa: 'انرژی', de: 'Energie' },
+    'wind power': { en: 'Wind power', sv: 'Vindkraft', fa: 'توربین بادی', de: 'Windkraft' },
+    travel: { en: 'Travel', sv: 'Resor', fa: 'سفر', de: 'Reisen' },
+    family: { en: 'Family', sv: 'Familj', fa: 'خانواده', de: 'Familie' },
+    'daily life': { en: 'Daily life', sv: 'Vardag', fa: 'زندگی روزمره', de: 'Alltag' },
+    health: { en: 'Health', sv: 'Hälsa', fa: 'سلامت', de: 'Gesundheit' },
+    school: { en: 'School', sv: 'Skola', fa: 'مدرسه', de: 'Schule' },
+    shopping: { en: 'Shopping', sv: 'Handla', fa: 'خرید', de: 'Einkaufen' }
+  } as Record<string, L>,
+  assessFirst: {
+    en: 'Your level has not been measured yet. A five-sentence check takes two minutes.',
+    sv: 'Din nivå är inte mätt ännu. Ett test med fem meningar tar två minuter.',
+    fa: 'سطحت هنوز سنجیده نشده. سنجش با پنج جمله دو دقیقه طول می‌کشد.',
+    de: 'Dein Niveau ist noch nicht gemessen. Ein Test mit fünf Sätzen dauert zwei Minuten.'
+  },
+  assessResult: { en: 'Your level is set to', sv: 'Din nivå är nu', fa: 'سطحت تعیین شد:', de: 'Dein Niveau ist jetzt' },
+  assessOffline: {
+    en: 'The level check needs the writing coach, which is not available right now.',
+    sv: 'Nivåtestet behöver skrivcoachen, som inte är tillgänglig just nu.',
+    fa: 'سنجش سطح به مربی نوشتن نیاز دارد که الان در دسترس نیست.',
+    de: 'Der Niveautest braucht den Schreibcoach, der gerade nicht erreichbar ist.'
+  },
+  followUp: { en: 'One more with the same rule', sv: 'En till med samma regel', fa: 'یکی دیگر با همان قاعده', de: 'Noch einer mit derselben Regel' },
+  understood: { en: 'Got it, on to the exercises', sv: 'Jag förstår, till övningarna', fa: 'فهمیدم، برویم سراغ تمرین', de: 'Verstanden, zu den Übungen' },
+  notes: { en: 'Teaching notes', sv: 'Lärpunkter', fa: 'نکته‌های آموزشی', de: 'Lernpunkte' },
+  noNotes: { en: 'No notes yet.', sv: 'Inga lärpunkter ännu.', fa: 'هنوز نکته‌ای ثبت نشده.', de: 'Noch keine Lernpunkte.' },
+  tip: { en: 'Note', sv: 'Lärpunkt', fa: 'نکته', de: 'Lernpunkt' },
+  forms: { en: 'Forms', sv: 'Former', fa: 'شکل‌ها', de: 'Formen' },
+  nothingDue: {
+    en: 'Nothing is due today, so here are a few words to keep them fresh.',
+    sv: 'Inget ska repeteras i dag, så här är några ord att hålla fräscha.',
+    fa: 'امروز چیزی موعد مرور ندارد؛ چند لغت برای تازه ماندن.',
+    de: 'Heute ist nichts fällig, hier ein paar Wörter zum Auffrischen.'
+  },
   play: { en: 'Play', sv: 'Spela', fa: 'پخش', de: 'Abspielen' },
   slow: { en: 'Slower', sv: 'Långsammare', fa: 'آهسته‌تر', de: 'Langsamer' },
   helpers: { en: 'Useful words', sv: 'Användbara ord', fa: 'کلمه‌های کمکی', de: 'Nützliche Wörter' },
@@ -206,8 +285,16 @@ const T = {
 }
 
 const RUN_KEY = (userId: string, day: string) => `lingo3.practice.run.${userId}.${day}`
-const THEMES = ['work', 'energy', 'travel', 'family', 'daily life', 'health', 'school', 'shopping', 'nature', 'food']
+const THEMES = ['work', 'energy', 'wind power', 'travel', 'family', 'daily life', 'health', 'school', 'shopping']
 interface Run {
+  /** Missing in runs saved before modes existed: treated as 'today'. */
+  mode?: Mode
+  goal?: string
+  /** Level check: each sentence's level and whether it was right; the level set at the end. */
+  assess?: { level: Level; right: boolean }[]
+  resultLevel?: Level
+  /** Today's journal row as it was when this run started (earlier runs the same day). */
+  base?: Session
   minutes: Minutes
   steps: Step[]
   index: number
@@ -254,6 +341,16 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
   const [run, setRun] = useState<Run | null>(null)
   const [building, setBuilding] = useState(false)
   const [saveError, setSaveError] = useState(false)
+  const [theme, setTheme] = useState('surprise')
+  const [levelFrom, setLevelFrom] = useState<Profile['levelFrom']>()
+  const [assessDown, setAssessDown] = useState(false)
+  const [hasPlacement] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem('lingo3.placement.sv'))
+    } catch {
+      return false
+    }
+  })
   const pending = useRef<Parameters<typeof saveItems>[1]>([])
   const today = dayKey()
   const [reload, setReload] = useState(0)
@@ -269,6 +366,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
         const lv = j.profile?.level ?? placementLevel()
         setLevel(lv)
         if (j.profile?.minutes) setMinutes(j.profile.minutes)
+        setLevelFrom(j.profile?.levelFrom)
         setJournal(j)
         setWords(mergeWords({ app, taps: j.taps, saved: j.words, bank, level: lv, today }))
         setRun(readRun(userId, today))
@@ -286,6 +384,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
     () => (journal ? nextTopics(journal.topics, journal.mistakes, level, today, 3) : []),
     [journal, level, today]
   )
+  const away = useMemo(() => (journal ? daysAway(journal.sessions, today) : 0), [journal, today])
   const dueCount = useMemo(
     () =>
       words.filter(w => w.interval > 0 && w.status !== 'known' && isDue(w, today)).length +
@@ -320,41 +419,111 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
     }
   }
 
-  async function start() {
+  async function start(mode: Mode) {
     if (!journal) return
     setBuilding(true)
-    void saveProfile(userId!, { level, minutes }).catch(() => undefined)
-    const random = rng(userId + today + String(Date.now()))
-    let ai: Awaited<ReturnType<typeof buildItems>> | null = null
-    const counts = PLAN[minutes]
-    const chosen = pickWords(words, counts.recall + counts.choice + counts.cloze + counts.dictation + 2, today, random)
+    void saveProfile(userId!, { level, minutes, levelFrom: levelFrom ?? (hasPlacement ? 'placement' : undefined) }).catch(() => undefined)
+    const random = rng(userId + today + mode + String(Date.now()))
+    const chosenTheme = theme === 'surprise' ? THEMES[Math.floor(random() * THEMES.length)] : theme
     const dueMistakes = [...journal.mistakes].filter(m => isDue(m, today)).sort((a, b) => b.count - a.count)
-    try {
-      ai = await buildItems({
-        level,
-        explain: locale,
-        theme: THEMES[Math.floor(random() * THEMES.length)],
-        words: chosen.map(w => ({ sv: w.sv, meaning: w.meaning })),
-        topics,
-        mistakes: dueMistakes.slice(0, 3).map(m => ({ type: m.type, wrong: m.wrong, right: m.right, rule: m.rule })),
-        counts: {
-          fix: counts.fix,
-          translate: counts.translate,
-          read: counts.read,
-          write: counts.write,
-          examples: chosen.filter(w => !w.example).length
+    const dueWords = words.filter(w => w.interval > 0 && isDue(w, today))
+    const lessonTopic = topics[0] ?? ROADMAP[0].id
+    const counts = PLAN[minutes]
+    const wordCount =
+      mode === 'today'
+        ? counts.recall + counts.choice + counts.cloze + counts.dictation + 2
+        : mode === 'vocabulary'
+          ? 5
+          : mode === 'review'
+            ? 8
+            : 5
+    const chosen = mode === 'review' && dueWords.length
+      ? pickWords(dueWords, wordCount, today, random)
+      : pickWords(words, wordCount, today, random)
+    const needs = mode === 'today'
+      ? { fix: counts.fix, translate: counts.translate, read: counts.read, write: counts.write }
+      : {
+          fix: mode === 'grammar' ? 5 : mode === 'review' ? Math.min(4, dueMistakes.length) : 0,
+          translate: mode === 'sentence' ? 5 : 0,
+          read: mode === 'reading' ? 4 : 0,
+          write: mode === 'writing' ? 1 : 0
         }
-      })
-    } catch {
-      ai = null
+    const examples = mode === 'today' || mode === 'vocabulary' ? chosen.filter(w => !w.example).length : 0
+    let ai: Awaited<ReturnType<typeof buildItems>> | null = null
+    const wantsAi = needs.fix + needs.translate + needs.read + needs.write + examples > 0 || mode === 'assess' || mode === 'vocabulary'
+    if (wantsAi) {
+      try {
+        ai = await buildItems({
+          level,
+          explain: locale,
+          theme: chosenTheme,
+          words: chosen.map(w => ({ sv: w.sv, meaning: w.meaning })),
+          topics: mode === 'grammar' ? [lessonTopic] : topics,
+          mistakes: dueMistakes.slice(0, mode === 'review' ? 4 : 3).map(m => ({ type: m.type, wrong: m.wrong, right: m.right, rule: m.rule })),
+          counts: {
+            ...needs,
+            examples: Math.max(examples, mode === 'vocabulary' ? 1 : 0),
+            lesson: mode === 'grammar' ? 1 : 0,
+            assess: mode === 'assess' ? 5 : 0
+          },
+          lessonTopic: mode === 'grammar' ? lessonTopic : undefined
+        })
+      } catch {
+        ai = null
+      }
     }
-    const kinds = vary(planKinds(minutes, Boolean(ai), chosen.length), random)
-    const steps = buildSteps(kinds, chosen, words, ai, random)
-    // The reading questions stay together and in order.
-    const reads = steps.filter(s => s.kind === 'read')
-    const ordered = reads.length ? [...steps.filter(s => s.kind !== 'read')] : steps
-    if (reads.length) ordered.splice(Math.min(ordered.length, Math.ceil(ordered.length / 2)), 0, ...reads)
-    const next: Run = { minutes, steps: ordered, index: 0, offline: !ai, results: [], newMistakes: 0, improved: [] }
+    let steps: Step[]
+    if (mode === 'vocabulary') steps = vocabSteps(chosen, ai)
+    else if (mode === 'assess') {
+      steps = (ai?.translate ?? []).slice(0, 5).map((t, i) => ({ kind: 'translate' as const, ...t, again: null, level: (t.level || ASSESS_LEVELS[i]) as Level }))
+    } else {
+      const away = daysAway(journal.sessions, today)
+      let kinds =
+        mode === 'today'
+          ? vary(planKinds(minutes, Boolean(ai), chosen.length), random)
+          : modeKinds(mode, Boolean(ai), { words: chosen.length, dueWords: dueWords.length, dueMistakes: dueMistakes.length })
+      if (mode === 'today' && away >= 3 && away !== Infinity) kinds = lightStart(kinds)
+      steps = buildSteps(kinds, chosen, words, ai, random)
+      if (mode === 'today') {
+        // The reading questions stay together and in order.
+        const reads = steps.filter(x => x.kind === 'read')
+        if (reads.length) {
+          const rest: Step[] = steps.filter(x => x.kind !== 'read')
+          rest.splice(Math.min(rest.length, Math.ceil(rest.length / 2)), 0, ...reads)
+          steps = rest
+        }
+      }
+    }
+    if (mode === 'assess' && !steps.length) {
+      setBuilding(false)
+      setAssessDown(true)
+      return
+    }
+    setAssessDown(false)
+    const topicName = (id: string) => ROADMAP.find(r => r.id === id)?.title[locale] ?? id
+    const goal =
+      mode === 'grammar'
+        ? topicName(ai?.lesson?.topic || lessonTopic)
+        : mode === 'vocabulary'
+          ? chosen.slice(0, 5).map(w => w.sv).join(', ')
+          : (mode === 'review' || mode === 'today') && dueMistakes.length
+            ? `${l(T.goalReview)}: ${l(T.types[dueMistakes[0].type])}${topics[0] ? ' · ' + topicName(topics[0]) : ''}`
+            : topics[0]
+              ? topicName(topics[0])
+              : l(T.modes[mode])
+    const next: Run = {
+      mode,
+      goal,
+      base: journal.sessions.find(x => x.date === today),
+      minutes: mode === 'today' ? minutes : 10,
+      steps,
+      index: 0,
+      offline: wantsAi && !ai,
+      results: [],
+      newMistakes: 0,
+      improved: [],
+      ...(mode === 'assess' ? { assess: [] } : {})
+    }
     setRun(next)
     writeRun(userId!, today, next)
     setBuilding(false)
@@ -367,6 +536,23 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
   ) {
     if (!journal || !run) return
     const items: Parameters<typeof saveItems>[1] = []
+    let notes = journal.notes
+    const keep = (text: string, topic?: string) => {
+      if (!text.trim()) return
+      const r = addNote(notes, text, today, topic)
+      notes = r.list
+      if (r.row) items.push(noteRow(r.row))
+    }
+    if (step.kind === 'lesson') {
+      // A lesson is read, not answered: it becomes a teaching note and the run moves on.
+      keep(`${step.title}: ${step.explain}${step.examples.length ? ' (' + step.examples.join(' / ') + ')' : ''}`, step.topic || undefined)
+      const nextRun: Run = { ...run, index: run.index + 1 }
+      setJournal({ ...journal, notes })
+      setRun(nextRun)
+      writeRun(userId!, today, nextRun)
+      void flush(items)
+      return
+    }
     let mistakes = journal.mistakes
     let topicsList = journal.topics
     let newMistakes = 0
@@ -395,7 +581,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
       setWords(list => list.map(x => (x.key === w.key ? updated : x)))
       items.push(wordRow(updated))
       if (outcome.right && w.errors > 0) improved.push(w.sv)
-      if (!outcome.right && step.kind !== 'dictation')
+      if (!outcome.right && step.kind !== 'dictation' && step.kind !== 'compose')
         note({ type: 'vocabulary', wrong: outcome.typed, right: w.sv, rule: w.meaning })
     }
     if (step.kind === 'fix') {
@@ -411,7 +597,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
       if (!outcome.right)
         note({ type: step.type, wrong: step.sentence.replace(/_{2,}/, outcome.typed || '…'), right: filled, rule: step.rule, topic: step.topic || undefined })
     }
-    if (step.kind === 'translate' || step.kind === 'write' || step.kind === 'read') {
+    if (step.kind === 'translate' || step.kind === 'write' || step.kind === 'read' || step.kind === 'compose') {
       const errs = outcome.firstErrors ?? outcome.grade?.errors ?? []
       for (const e of errs) {
         note({ type: e.type, wrong: e.wrong, right: e.right, rule: e.why, topic: e.topic || undefined })
@@ -419,32 +605,61 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
       }
       if (step.kind === 'translate' && outcome.right && !errs.length) touchTopic(step.topic, true)
     }
+    if (outcome.grade?.tip) keep(outcome.grade.tip)
+    // A wrong rule answer gets one more sentence on the same rule, straight away.
+    const ruleMiss =
+      !outcome.right &&
+      (step.kind === 'fix'
+        ? RULE_TYPES.has(step.type)
+        : step.kind === 'translate' && (outcome.firstErrors ?? outcome.grade?.errors ?? []).some(e => RULE_TYPES.has(e.type)))
+    const extra = ruleMiss ? followUpOf(step) : null
+    const steps = extra ? [...run.steps.slice(0, run.index + 1), extra, ...run.steps.slice(run.index + 1)] : run.steps
+    // Level check: the level is set when the last sentence is answered.
+    const assess = run.assess && step.kind === 'translate' && step.level ? [...run.assess, { level: step.level, right: outcome.right }] : run.assess
+    let resultLevel = run.resultLevel
+    if (assess && run.index + 1 >= steps.length) {
+      resultLevel = levelFromAssess(assess)
+      setLevel(resultLevel)
+      setLevelFrom('assess')
+      void saveProfile(userId!, { level: resultLevel, minutes, levelFrom: 'assess' }).catch(() => undefined)
+      setJournal(j => (j ? { ...j, profile: { level: resultLevel!, minutes, levelFrom: 'assess' } } : j))
+    }
     const skill = STEP_SKILL[step.kind]
     const results = [...run.results, { right: outcome.right, skill }]
-    const bySkill: Session['bySkill'] = {}
+    // Several sessions on one day fill the same journal row: the row as it was when this run started, plus this run.
+    const base = run.base
+    const bySkill: Session['bySkill'] = { ...(base?.bySkill ?? {}) }
     for (const r of results) {
       const s = bySkill[r.skill] ?? { correct: 0, total: 0 }
       bySkill[r.skill] = { correct: s.correct + (r.right ? 1 : 0), total: s.total + 1 }
     }
-    const old = journal.sessions.find(s => s.date === today)
     const session: Session = {
       date: today,
-      minutes: run.minutes,
-      planned: run.steps.length,
-      done: results.length,
+      minutes: (base?.minutes ?? 0) + run.minutes,
+      planned: (base?.planned ?? 0) + steps.length,
+      done: (base?.done ?? 0) + results.length,
       bySkill,
-      newMistakes: run.newMistakes + newMistakes,
-      newWords: old?.newWords ?? 0
+      newMistakes: (base?.newMistakes ?? 0) + run.newMistakes + newMistakes,
+      newWords: base?.newWords ?? 0
     }
     items.push(sessionRow(session))
     const nextRun: Run = {
       ...run,
+      steps,
+      assess,
+      resultLevel,
       index: run.index + 1,
       results,
       newMistakes: run.newMistakes + newMistakes,
       improved: [...run.improved, ...improved]
     }
-    setJournal({ ...journal, mistakes, topics: topicsList, sessions: [session, ...journal.sessions.filter(s => s.date !== today)] })
+    setJournal(j => ({
+      ...(j ?? journal),
+      notes,
+      mistakes,
+      topics: topicsList,
+      sessions: [session, ...journal.sessions.filter(s => s.date !== today)]
+    }))
     setRun(nextRun)
     writeRun(userId!, today, nextRun)
     void flush(items)
@@ -501,7 +716,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
             ) : (
               <div className="ac-card ac-practice-start">
                 <p>
-                  <strong>{l(T.focus)}:</strong>{' '}
+                  <strong>{l(T.goal)}:</strong>{' '}
                   {topics.length ? topics.map(id => ROADMAP.find(r => r.id === id)?.title[locale] ?? id).join(' · ') : '—'}
                   {dueCount > 0 && (
                     <span className="ac-muted">
@@ -510,7 +725,45 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
                     </span>
                   )}
                 </p>
+                {away >= 3 && away !== Infinity && <p className="ac-practice-hint">{l(T.welcomeBack)}</p>}
                 {words.length === 0 && <p className="ac-muted">{l(T.noWords)}</p>}
+                {!levelFrom && !hasPlacement && (
+                  <div className="ac-practice-hint">
+                    <p>{l(T.assessFirst)}</p>
+                    <button type="button" className="ac-btn" disabled={building} onClick={() => void start('assess')}>
+                      {l(T.modes.assess)}
+                    </button>
+                  </div>
+                )}
+                {assessDown && <p role="alert" className="ac-muted">{l(T.assessOffline)}</p>}
+                <label className="ac-practice-level">
+                  {l(T.level)}
+                  <select
+                    value={level}
+                    onChange={e => {
+                      setLevel(e.target.value as Level)
+                      setLevelFrom('manual')
+                    }}
+                  >
+                    {LEVELS.map(x => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </select>
+                </label>
+                <p>{l(T.theme)}</p>
+                <div className="ac-filter-chips" role="group" aria-label={l(T.theme)}>
+                  {['surprise', ...THEMES].map(id => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={theme === id}
+                      className={'ac-chip-btn' + (theme === id ? ' on' : '')}
+                      onClick={() => setTheme(id)}
+                    >
+                      {l(T.themes[id])}
+                    </button>
+                  ))}
+                </div>
                 <p>{l(T.minutes)}</p>
                 <div className="ac-filter-chips" role="group" aria-label={l(T.minutes)}>
                   {MINUTES.map(m => (
@@ -525,18 +778,21 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
                     </button>
                   ))}
                 </div>
-                <label className="ac-practice-level">
-                  {l(T.level)}
-                  <select value={level} onChange={e => setLevel(e.target.value as Level)}>
-                    {LEVELS.map(x => (
-                      <option key={x}>{x}</option>
-                    ))}
-                  </select>
-                </label>
                 <div className="academy-actions">
-                  <button type="button" className="ac-btn primary" disabled={building} onClick={() => void start()}>
-                    {building ? l(T.building) : run ? l(T.restart) : l(T.start)}
+                  <button type="button" className="ac-btn primary" disabled={building} onClick={() => void start('today')}>
+                    {building ? l(T.building) : `${l(T.start)}: ${l(T.modes.today)} (${minutes} ${l(T.min)})`}
                   </button>
+                </div>
+                <p>
+                  <strong>{l(T.chooseMode)}</strong>
+                </p>
+                <div className="ac-practice-modes" role="group" aria-label={l(T.chooseMode)}>
+                  {MODES.filter(m => m !== 'today').map(m => (
+                    <button key={m} type="button" className="ac-btn" disabled={building} onClick={() => void start(m)}>
+                      <strong>{l(T.modes[m])}</strong>
+                      <span className="ac-muted">{l(T.modeInfo[m])}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
             )
@@ -595,15 +851,15 @@ function Runner({
   }, [step])
 
   if (!step) return null
-  const free = step.kind === 'translate' || step.kind === 'write' || step.kind === 'read'
+  const free = step.kind === 'translate' || step.kind === 'write' || step.kind === 'read' || step.kind === 'compose'
   const expected =
-    step.kind === 'recall' || step.kind === 'choice'
+    step.kind === 'recall' || step.kind === 'choice' || step.kind === 'compose'
       ? step.word.sv
       : step.kind === 'cloze' || step.kind === 'fix'
         ? step.answer
         : step.kind === 'dictation'
           ? step.sentence
-          : step.kind === 'write'
+          : step.kind === 'write' || step.kind === 'lesson'
             ? ''
             : step.answer
 
@@ -630,9 +886,18 @@ function Runner({
       const grade = await gradeAnswer({
         level,
         explain: locale,
-        kind: step.kind as 'translate' | 'write' | 'read',
-        prompt: step.kind === 'translate' ? step.source : step.kind === 'read' ? step.q : step.task,
-        reference: step.kind === 'write' ? '' : step.answer,
+        kind: step.kind as 'translate' | 'write' | 'read' | 'compose',
+        prompt:
+          step.kind === 'translate'
+            ? step.source
+            : step.kind === 'read'
+              ? step.q
+              : step.kind === 'compose'
+                ? step.word.sv
+                : step.kind === 'write'
+                  ? step.task
+                  : '',
+        reference: step.kind === 'translate' || step.kind === 'read' ? step.answer : '',
         answer: value,
         text: step.kind === 'read' ? step.body : undefined
       })
@@ -666,13 +931,43 @@ function Runner({
         <span className="ac-muted">{l(T.skills[STEP_SKILL[step.kind]])}</span>
         <progress max={run.steps.length} value={run.index} />
       </div>
+      {run.goal && (
+        <p className="ac-muted">
+          {l(T.goal)}: {run.goal}
+        </p>
+      )}
       {run.offline && run.index === 0 && <p className="ac-muted">{l(T.offlinePlan)}</p>}
+      {(step.kind === 'fix' || step.kind === 'translate') && step.followUp && <p className="ac-practice-hint">{l(T.followUp)}</p>}
       <p className="ac-practice-prompt">
         {l(T.prompts[step.kind])}{' '}
         {(step.kind === 'recall' || step.kind === 'choice') && <strong>{step.word.meaning || step.word.sv}</strong>}
         {step.kind === 'translate' && <strong>{step.source}</strong>}
         {step.kind === 'write' && <strong>{step.task}</strong>}
+        {step.kind === 'compose' && (
+          <>
+            <strong lang="sv">{step.word.sv}</strong>
+            {step.word.meaning && <span className="ac-muted"> ({step.word.meaning})</span>}
+          </>
+        )}
+        {step.kind === 'lesson' && <strong>{step.title}</strong>}
       </p>
+      {step.kind === 'lesson' && (
+        <div className="ac-practice-text">
+          {step.explain.split(/\n+/).map((line, i) => (
+            <p key={i}>{line}</p>
+          ))}
+          {step.examples.map((x, i) => (
+            <p key={'x' + i} lang="sv">
+              <strong>{x}</strong>
+            </p>
+          ))}
+          <div className="academy-actions">
+            <button type="button" className="ac-btn primary" autoFocus onClick={() => onDone(step, { right: true, typed: '' })}>
+              {l(T.understood)}
+            </button>
+          </div>
+        </div>
+      )}
       {step.kind === 'write' && (
         <p className="ac-muted">
           {step.length}
@@ -717,7 +1012,7 @@ function Runner({
           </button>
         </div>
       )}
-      {step.kind === 'choice' ? (
+      {step.kind === 'lesson' ? null : step.kind === 'choice' ? (
         <div className="ac-practice-options" role="group">
           {step.options.map(o => (
             <button
@@ -747,7 +1042,7 @@ function Runner({
         >
           <label className="ac-practice-answer">
             <span className="ac-muted">{l(T.yourAnswer)}</span>
-            {step.kind === 'write' || step.kind === 'translate' || step.kind === 'read' || step.kind === 'dictation' ? (
+            {step.kind === 'write' || step.kind === 'translate' || step.kind === 'read' || step.kind === 'dictation' || step.kind === 'compose' ? (
               <textarea
                 ref={input}
                 lang="sv"
@@ -807,7 +1102,12 @@ function Runner({
             </p>
           )}
           {step.kind === 'fix' && step.rule && <p className="ac-muted">{step.rule}</p>}
-          {free && result.down && step.kind !== 'write' && (
+          {'word' in step && step.word?.forms?.length ? (
+            <p className="ac-muted" lang="sv">
+              {l(T.forms)}: {step.word.forms.join(' · ')}
+            </p>
+          ) : null}
+          {free && result.down && (step.kind === 'translate' || step.kind === 'read') && (
             <p lang="sv">
               <strong>{step.answer}</strong>
             </p>
@@ -835,6 +1135,11 @@ function Runner({
                 </p>
               )}
               {result.grade.note && <p className="ac-muted">{result.grade.note}</p>}
+              {result.grade.tip && (
+                <p className="ac-practice-hint">
+                  <strong>{l(T.tip)}:</strong> {result.grade.tip}
+                </p>
+              )}
             </>
           )}
           <div className="academy-actions">
@@ -863,7 +1168,12 @@ function Summary({ locale, run, streak, onAgain }: { locale: Locale; run: Run; s
   }
   return (
     <div className="ac-card ac-practice-summary" role="status">
-      <h2>{l(T.done)}</h2>
+      <h2>{run.mode && run.mode !== 'today' ? `${l(T.modes[run.mode])} ✓` : l(T.done)}</h2>
+      {run.resultLevel && (
+        <p>
+          {l(T.assessResult)} <strong>{run.resultLevel}</strong>
+        </p>
+      )}
       <p className="ac-level-big">
         {right} / {run.results.length}
       </p>
@@ -938,6 +1248,7 @@ function WordList({ locale, words }: { locale: Locale; words: PracticeWord[] }) 
           <div role="row" className="ac-practice-row" key={w.key}>
             <span role="cell" lang="sv">
               <strong>{w.sv}</strong>
+              {w.forms?.length ? <span className="ac-muted"> · {w.forms.join(', ')}</span> : null}
             </span>
             <span role="cell">{w.meaning}</span>
             <span role="cell">{l(T.status[w.status])}</span>
@@ -985,6 +1296,20 @@ function JournalView({ locale, journal }: { locale: Locale; journal: Journal }) 
               </div>
             ))}
           </div>
+        )}
+      </div>
+      <div className="ac-card">
+        <h2>{l(T.notes)}</h2>
+        {!journal.notes.length ? (
+          <p className="ac-muted">{l(T.noNotes)}</p>
+        ) : (
+          <ul>
+            {journal.notes.slice(0, 100).map(n => (
+              <li key={n.id}>
+                {n.text} <span className="ac-muted">· {n.added}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
       <div className="ac-card">

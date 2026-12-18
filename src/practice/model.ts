@@ -53,6 +53,10 @@ export interface PracticeWord extends Schedule {
   /** Times the App's review forgot it (FSRS lapses), read only. */
   lapses: number
   level?: string
+  /** Inflected forms from the word bank, e.g. ['en bil', 'bilen', 'bilar', 'bilarna'] or the verb's main forms. */
+  forms?: string[]
+  /** Part of speech from the word bank: noun, verb, adj, ... */
+  pos?: string
   added: string
   seen?: string
 }
@@ -91,9 +95,37 @@ export interface Session {
 export interface Profile {
   level: Level
   minutes: Minutes
+  /** How the level was set: the Academy level check, the five-sentence check here, or chosen by hand. */
+  levelFrom?: 'placement' | 'assess' | 'manual'
 }
 
-export type StepKind = 'recall' | 'choice' | 'cloze' | 'fix' | 'translate' | 'read' | 'dictation' | 'write'
+/** A teaching point worth keeping (from a grammar lesson or a correction), shown in the journal. */
+export interface Note {
+  id: string
+  text: string
+  topic?: string
+  added: string
+}
+export function noteId(text: string): string {
+  return normalise(text).slice(0, 120)
+}
+/** Adds a note unless the same text is already there. */
+export function addNote(list: readonly Note[], text: string, today: string, topic?: string): { list: Note[]; row: Note | null } {
+  const clean = text.trim()
+  const id = noteId(clean)
+  if (!id || list.some(n => n.id === id)) return { list: [...list], row: null }
+  const row: Note = { id, text: clean, added: today, ...(topic ? { topic } : {}) }
+  return { list: [row, ...list], row }
+}
+
+/**
+ * What a practice session is. 'today' is the mixed daily test; the others are the single-skill modes of the
+ * practice routine (sentence, writing, reading, grammar, vocabulary, review) and the five-sentence level check.
+ */
+export const MODES = ['today', 'sentence', 'writing', 'reading', 'grammar', 'vocabulary', 'review', 'assess'] as const
+export type Mode = (typeof MODES)[number]
+
+export type StepKind = 'recall' | 'choice' | 'cloze' | 'fix' | 'translate' | 'read' | 'dictation' | 'write' | 'lesson' | 'compose'
 export const STEP_SKILL: Record<StepKind, Skill> = {
   recall: 'vocab',
   choice: 'vocab',
@@ -102,10 +134,12 @@ export const STEP_SKILL: Record<StepKind, Skill> = {
   translate: 'writing',
   read: 'reading',
   dictation: 'listening',
-  write: 'writing'
+  write: 'writing',
+  lesson: 'grammar',
+  compose: 'writing'
 }
 /** Steps that need the model (to write the item or to grade the answer). */
-export const AI_STEPS: ReadonlySet<StepKind> = new Set(['fix', 'translate', 'read', 'write'])
+export const AI_STEPS: ReadonlySet<StepKind> = new Set(['fix', 'translate', 'read', 'write', 'lesson', 'compose'])
 
 // ---------------------------------------------------------------------------
 // The roadmap to B1: grammar points in teaching order. Titles in the four Academy languages.
@@ -276,6 +310,8 @@ export interface BankWord {
   en: string
   level: string
   example?: string
+  forms?: string[]
+  pos?: string
 }
 
 export function mergeWords(input: {
@@ -333,6 +369,24 @@ export function mergeWords(input: {
       if (byKey.size >= minimum) break
       if (!allowed.has(b.level as Level) || byKey.has(wordKey(b.sv))) continue
       add(b.sv, b.en, input.today, 'level', { example: b.example, level: b.level })
+    }
+  }
+  if (input.bank?.length) {
+    // Forms and part of speech from the bank, for any word that matches a bank headword or one of its forms.
+    const byForm = new Map<string, BankWord>()
+    for (const b of input.bank) {
+      if (!b.forms?.length && !b.pos) continue
+      for (const f of [b.sv, ...(b.forms ?? []).slice(0, 1)]) {
+        const k = wordKey(f)
+        if (k && !byForm.has(k)) byForm.set(k, b)
+      }
+    }
+    for (const row of byKey.values()) {
+      if (row.forms?.length) continue
+      const b = byForm.get(row.key)
+      if (!b) continue
+      if (b.forms?.length) row.forms = b.forms
+      if (b.pos) row.pos = b.pos
     }
   }
   return [...byKey.values()]
@@ -417,9 +471,59 @@ export function nextTopics(topics: readonly Topic[], mistakes: readonly Mistake[
 // The plan for one session
 // ---------------------------------------------------------------------------
 export const PLAN: Record<Minutes, Record<StepKind, number>> = {
-  10: { recall: 3, choice: 1, cloze: 2, fix: 2, translate: 1, read: 1, dictation: 0, write: 0 },
-  20: { recall: 4, choice: 2, cloze: 3, fix: 3, translate: 2, read: 2, dictation: 2, write: 0 },
-  30: { recall: 5, choice: 3, cloze: 4, fix: 4, translate: 3, read: 3, dictation: 2, write: 1 }
+  10: { recall: 3, choice: 1, cloze: 2, fix: 2, translate: 1, read: 1, dictation: 0, write: 0, lesson: 0, compose: 0 },
+  20: { recall: 4, choice: 2, cloze: 3, fix: 3, translate: 2, read: 2, dictation: 2, write: 0, lesson: 0, compose: 0 },
+  30: { recall: 5, choice: 3, cloze: 4, fix: 4, translate: 3, read: 3, dictation: 2, write: 1, lesson: 0, compose: 0 }
+}
+
+/**
+ * Steps of a single-skill mode, in order. Sentence: five sentences to translate. Writing: one task. Reading: one text
+ * with up to four questions. Grammar: a short lesson then five exercises, from recognising to building. Vocabulary:
+ * up to five words, each as recall, gap and own sentence. Review: due words and due mistakes. Assess: five sentences
+ * from easy to hard. Without the model, the modes that need it fall back to word steps.
+ */
+export function modeKinds(mode: Exclude<Mode, 'today'>, aiAvailable: boolean, input: { words: number; dueWords: number; dueMistakes: number }): StepKind[] {
+  const repeat = (k: StepKind, n: number) => Array.from({ length: Math.max(0, n) }, () => k)
+  const wordsOnly = (n: number) => repeat('recall', Math.min(n, Math.max(1, input.words)))
+  if (mode === 'sentence') return aiAvailable ? repeat('translate', 5) : wordsOnly(5)
+  if (mode === 'assess') return aiAvailable ? repeat('translate', 5) : []
+  if (mode === 'writing') return aiAvailable ? ['write'] : wordsOnly(5)
+  if (mode === 'reading') return aiAvailable ? repeat('read', 4) : wordsOnly(5)
+  if (mode === 'grammar') return aiAvailable ? ['lesson', ...repeat('fix', 5)] : wordsOnly(5)
+  if (mode === 'vocabulary') {
+    const n = Math.min(5, Math.max(1, input.words))
+    const one: StepKind[] = aiAvailable ? ['recall', 'cloze', 'compose'] : ['recall', 'cloze']
+    return Array.from({ length: n }, () => one).flat()
+  }
+  // review: due words first (at most 8), then up to 4 due mistakes as gap sentences.
+  const words = Math.min(8, Math.max(input.dueWords, input.dueMistakes ? 0 : 3))
+  const mistakes = aiAvailable ? Math.min(4, input.dueMistakes) : 0
+  return [...repeat('recall', Math.ceil(words / 2)), ...repeat('choice', Math.floor(words / 2)), ...repeat('fix', mistakes)]
+}
+
+/** Five-sentence level check: a level counts when its sentences and every easier one were right. */
+export const ASSESS_LEVELS: readonly Level[] = ['A1', 'A1', 'A2', 'A2', 'B1']
+export function levelFromAssess(results: readonly { level: Level; right: boolean }[]): Level {
+  let reached: Level = 'A1'
+  for (const lv of LEVELS) {
+    const at = results.filter(r => r.level === lv)
+    if (!at.length) break
+    if (at.every(r => r.right)) reached = lv
+    else break
+  }
+  return reached
+}
+
+/** Days since the last practice day (Infinity when there is none). */
+export function daysAway(sessions: readonly Session[], today: string): number {
+  const last = sessions.filter(s => s.done > 0 && s.date < today).map(s => s.date).sort().at(-1)
+  return last ? daysBetween(last, today) : Infinity
+}
+/** After a break of three days or more the daily test starts with a light review: quick word steps first. */
+export function lightStart(kinds: readonly StepKind[]): StepKind[] {
+  const quick = kinds.filter(k => k === 'recall' || k === 'choice')
+  const rest = kinds.filter(k => k !== 'recall' && k !== 'choice')
+  return [...quick.slice(0, 3), ...rest.slice(0, 2), ...quick.slice(3), ...rest.slice(2)]
 }
 
 /** Order the steps so no kind comes more than twice in a row and quick word steps break up the harder ones. */

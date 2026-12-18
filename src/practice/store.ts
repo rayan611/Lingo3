@@ -8,6 +8,7 @@ import {
   type BankWord,
   type Level,
   type Mistake,
+  type Note,
   type MistakeType,
   type Minutes,
   type PracticeWord,
@@ -25,9 +26,10 @@ export interface Journal {
   mistakes: Mistake[]
   topics: Topic[]
   sessions: Session[]
+  notes: Note[]
 }
 
-type Kind = 'word' | 'tap' | 'mistake' | 'topic' | 'session' | 'profile'
+type Kind = 'word' | 'tap' | 'mistake' | 'topic' | 'session' | 'profile' | 'note'
 type Row = { kind: Kind; id: string; payload: unknown }
 
 export async function loadJournal(userId: string, lang = PRACTICE_LANG): Promise<Journal> {
@@ -50,7 +52,8 @@ export async function loadJournal(userId: string, lang = PRACTICE_LANG): Promise
     taps: of<Tap>('tap'),
     mistakes: of<Mistake>('mistake'),
     topics: of<Topic>('topic'),
-    sessions: of<Session>('session').sort((a, b) => b.date.localeCompare(a.date))
+    sessions: of<Session>('session').sort((a, b) => b.date.localeCompare(a.date)),
+    notes: of<Note>('note').sort((a, b) => b.added.localeCompare(a.added))
   }
 }
 
@@ -75,6 +78,7 @@ export const wordRow = (w: PracticeWord) => ({ kind: 'word' as const, id: w.key,
 export const mistakeRow = (m: Mistake) => ({ kind: 'mistake' as const, id: m.id, payload: m })
 export const topicRow = (t: Topic) => ({ kind: 'topic' as const, id: t.id, payload: t })
 export const sessionRow = (s: Session) => ({ kind: 'session' as const, id: s.date, payload: s })
+export const noteRow = (n: Note) => ({ kind: 'note' as const, id: n.id, payload: n })
 
 /** The learner's own Swedish words from the App (synced copy), with how often the App's review forgot each one. */
 export async function loadAppWords(userId: string, lang = PRACTICE_LANG): Promise<AppWord[]> {
@@ -133,8 +137,10 @@ export async function loadBank(): Promise<BankWord[]> {
   try {
     const res = await fetch('/reading/vocab.json')
     if (!res.ok) return []
-    const rows = (await res.json()) as { sv: string; en: string; l: string; x?: string[] }[]
-    return rows.filter(r => r.sv && r.l).map(r => ({ sv: r.sv, en: r.en, level: r.l, example: r.x?.[0] }))
+    const rows = (await res.json()) as { sv: string; en: string; l: string; t?: string; f?: string[]; x?: string[] }[]
+    return rows
+      .filter(r => r.sv && r.l)
+      .map(r => ({ sv: r.sv, en: r.en, level: r.l, example: r.x?.[0], forms: r.f, pos: r.t }))
   } catch {
     return []
   }
@@ -179,8 +185,10 @@ export async function recordTap(input: { word: string; base?: string; meaning?: 
 // /api/practice
 // ---------------------------------------------------------------------------
 export interface BuildResult {
-  fix: { sentence: string; answer: string; hint: string; rule: string; type: MistakeType; topic: string }[]
-  translate: { source: string; answer: string; topic: string }[]
+  /** again: a fresh sentence on the same rule, given right after a wrong answer. */
+  fix: { sentence: string; answer: string; hint: string; rule: string; type: MistakeType; topic: string; again: { sentence: string; answer: string; hint: string } | null }[]
+  translate: { source: string; answer: string; topic: string; level: Level | ''; again: { source: string; answer: string } | null }[]
+  lesson: { topic: string; title: string; explain: string; examples: string[] } | null
   examples: { word: string; sentence: string; form: string }[]
   text: { title: string; body: string; questions: { q: string; answer: string }[] } | null
   write: { task: string; length: string; helpers: string[] } | null
@@ -192,6 +200,8 @@ export interface GradeResult {
   errors: { type: MistakeType; wrong: string; right: string; why: string; topic: string }[]
   better: string
   note: string
+  /** A teaching point worth keeping in the journal, or ''. */
+  tip: string
 }
 
 export class PracticeAiError extends Error {}
@@ -227,13 +237,15 @@ export const buildItems = (body: {
   words: { sv: string; meaning: string }[]
   topics: string[]
   mistakes: { type: string; wrong: string; right: string; rule: string }[]
-  counts: { fix: number; translate: number; read: number; write: number; examples: number }
+  counts: { fix: number; translate: number; read: number; write: number; examples: number; lesson?: number; assess?: number }
+  /** Grammar mode: the lesson topic every exercise practises. */
+  lessonTopic?: string
 }) => callPractice<BuildResult>({ action: 'build', ...body })
 
 export const gradeAnswer = (body: {
   level: Level
   explain: string
-  kind: 'translate' | 'write' | 'read'
+  kind: 'translate' | 'write' | 'read' | 'compose'
   prompt: string
   reference?: string
   answer: string
