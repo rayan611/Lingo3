@@ -1,3 +1,7 @@
+## 2026-12-18 — Academy daily practice (v0.8.3)
+
+Owner wanted the "swedish-coach" routine inside Academy: personal word list, practice journal, short daily test with AI correction. Built as `/academy/practice` with table `practice_items` (D-13). See CHANGELOG.
+
 ## 2026-12-18 — Courses and teachers hidden from Academy (v0.8.2)
 
 Owner decision: the teacher/course marketplace is hidden from visitors and students for now; data and admin editors stay. Controlled by `ACADEMY_MARKETPLACE_VISIBLE` (D-12). Academy home now leads with the level check and learning articles. See CHANGELOG.

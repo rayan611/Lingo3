@@ -36,11 +36,13 @@ const SeoManagerChunk = lazyScreen(() => import('./AcademySeoManager'), 'Academy
 const AdminLifecycleChunk = lazyScreen(() => import('./AcademyAdminLifecycle'), 'AcademyAdminLifecycle')
 const UsersChunk = lazyScreen(() => import('./AcademyUsers'), 'AcademyUsers')
 const PostsChunk = lazyScreen(() => import('./AcademyPosts'), 'AcademyPosts')
+const PracticeChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPractice')
 const AcademyPortal = lazyPanel<ComponentProps<typeof PortalChunk>>(PortalChunk)
 const AcademySeoManager = lazyPanel<ComponentProps<typeof SeoManagerChunk>>(SeoManagerChunk)
 const AcademyAdminLifecycle = lazyPanel<ComponentProps<typeof AdminLifecycleChunk>>(AdminLifecycleChunk)
 const AcademyUsers = lazyPanel<ComponentProps<typeof UsersChunk>>(UsersChunk)
 const AcademyPosts = lazyPanel<ComponentProps<typeof PostsChunk>>(PostsChunk)
+const AcademyPractice = lazyPanel<ComponentProps<typeof PracticeChunk>>(PracticeChunk)
 
 import type { Locale } from './types'
 import { C } from './copy'
@@ -54,6 +56,7 @@ type AcademyPage =
   | 'courses'
   | 'teachers'
   | 'posts'
+  | 'practice'
   | 'postDetail'
   | 'courseDetail'
   | 'teacherDetail'
@@ -66,6 +69,7 @@ type AcademyPage =
 
 const ACADEMY_PATHS: Record<AcademyPage, string> = {
   posts: '/academy/posts',
+  practice: '/academy/practice',
   postDetail: '/academy/posts/',
   home: '/academy',
   path: '/academy/path',
@@ -333,6 +337,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
   const t = C[locale],
     dir = locale === 'fa' ? 'rtl' : 'ltr'
   const postsLabel = { fa: 'مطالب آموزشی', en: 'Learning articles', sv: 'Lärartiklar', de: 'Lernartikel' }[locale]
+  const practiceLabel = { fa: 'تمرین امروز', en: "Today's practice", sv: 'Dagens övning', de: 'Heutige Übung' }[locale]
   const actionPoint = useRef<{ x: number; y: number } | null>(null)
   const successNotice =
     !!notice &&
@@ -852,6 +857,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           ref={navRef}
         >
           <button onClick={() => go('home')}>{t.home}</button>
+          <button onClick={() => go('practice')}>{practiceLabel}</button>
           {ACADEMY_MARKETPLACE_VISIBLE && (
             <>
               <button onClick={() => go('courses')}>{t.courses}</button>
@@ -1079,13 +1085,13 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           ) : (
             <button
               type="button"
-              aria-current={page === 'path' ? 'page' : undefined}
-              onClick={() => go('path')}
+              aria-current={page === 'practice' ? 'page' : undefined}
+              onClick={() => go('practice')}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                <path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
               </svg>
-              <span>{t.path}</span>
+              <span>{practiceLabel}</span>
             </button>
           )}
           <button
@@ -1551,9 +1557,10 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                     }
                   </p>
                   <div className="academy-actions">
-                    <button className="academy-primary" onClick={() => go('path')}>
-                      {t.path}
+                    <button className="academy-primary" onClick={() => go('practice')}>
+                      {practiceLabel}
                     </button>
+                    <button onClick={() => go('path')}>{t.path}</button>
                     <button onClick={() => go('posts')}>{postsLabel}</button>
                     <button onClick={() => navigateProduct('/', { directApp: true })}>{t.app}</button>
                   </div>
@@ -1627,6 +1634,14 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               )}
             </section>
           </>
+        )}
+        {page === 'practice' && (
+          <AcademyPractice
+            key={String(userId)}
+            locale={locale}
+            userId={userId}
+            onLogin={() => openDialog({ type: 'login' })}
+          />
         )}
         {(page === 'posts' || page === 'postDetail') && (
           <AcademyPosts

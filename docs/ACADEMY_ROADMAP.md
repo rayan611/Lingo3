@@ -1,3 +1,7 @@
+## 2026-12-18 — Daily practice built (v0.8.3)
+
+Owner approved phases 1 and 2 together: `/academy/practice` with word list, practice journal, 10/20/30-minute daily test and AI sentence/writing correction (D-13). Next: owner tries it on a phone; possible phase 3: reminders, other languages, import of the owner's existing journal.
+
 ## 2026-12-18 — Catalogue hidden; daily practice proposed (v0.8.2)
 
 Courses and teachers hidden from visitors and students (D-12); data kept. Proposed next: personal word list, practice journal and short daily test in Academy (awaiting owner approval).

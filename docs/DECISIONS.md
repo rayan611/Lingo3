@@ -5,6 +5,13 @@ entry without the owner's say-so; add a new entry that supersedes it instead. Cu
 `docs/DEVELOPMENT_HANDOFF.md`, chronology in `docs/DEVELOPMENT_HISTORY.md`, remaining work in `docs/ACADEMY_ROADMAP.md`
 and `docs/ACADEMY_IMPROVEMENT_PLAN.md`, UI rules in `docs/UI_STANDARDS.md`.
 
+## D-13 · 2026-12-18 · Academy practice keeps its own data and schedule
+Academy may not read Dexie (D-04), so daily practice stores everything in one owner-only table `practice_items` and
+reads App words from the synced `concepts`/`entries`/`cards` tables. Practice words follow their own 1/3/7/14-day
+review; App FSRS lapses only raise a word's priority, and practice never writes to App cards. Model calls reuse the
+existing story (20/h) and translate (60/h) buckets. **Consequence:** do not write practice results into `cards`; a new
+practice kind is a new `kind` value (update the check constraint additively).
+
 ## D-12 · 2026-12-18 · Courses and teachers are hidden, not removed
 Owner request: no course or teacher screens for visitors or students for now, but keep the data. One switch,
 `ACADEMY_MARKETPLACE_VISIBLE` in `src/academy/visibility.ts`, gates every visitor/student entry point and the server

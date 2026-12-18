@@ -1,3 +1,7 @@
+## 2026-12-18 — Academy daily practice (v0.8.3)
+
+See CHANGELOG. **Implemented on branch `claude/project-thread-ndavg7` (PR #79, together with v0.8.2); not merged or deployed.** Migration `20261218100000` (`public.practice_items`) is applied to the Lingo3 database; the shipped app ignores it. **Tested:** `npm test` (incl. `scripts/check-practice.ts`) with the catalogue switch off and on, typecheck, build. **Not verified:** real model calls through `/api/practice`, a phone, signed-in screens with real data. **Next action:** owner review; on deploy no new environment variable is needed (uses the existing model keys).
+
 ## 2026-12-18 — Courses and teachers hidden (v0.8.2)
 
 See CHANGELOG. **Implemented and tested on branch `claude/project-thread-ndavg7`; not merged or deployed.** One switch `src/academy/visibility.ts` (D-12). **Tested:** `npm test` with the switch off and on (navigation, behaviour and SEO checks follow the switch), typecheck, build. **Not verified:** a real phone, signed-in screens with real data. **Signed-in home** still shows the class summary (Today card, upcoming classes, homework) for students who have classes; it is empty for others and is the place where the planned daily practice will go. **Next action:** owner review of the PR; then the daily-practice plan (word list, practice journal, daily test) once approved.

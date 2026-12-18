@@ -45,14 +45,14 @@ const click=async(label)=>{const b=find(label);assert(b,'Button exists: '+label)
 const page=()=>tree.root.find(n=>n.props.className==='academy').props['data-page']
 async function mount(nextRole,url='/academy'){role=nextRole;reset(url);await act(async()=>{tree=TestRenderer.create(React.createElement(Academy,{userId:role==='guest'?null:role==='teacher'?'teacher-user':'student-user',email:role+'@example.invalid'}),{createNodeMock:()=>({querySelectorAll:()=>[],querySelector:()=>null,scrollIntoView:()=>{}})})});await flush()}
 async function unmount(){await act(async()=>tree.unmount())}
-const allRoutes=[['Home','home','/academy'],['Find your learning path','path','/academy/path'],['Courses','courses','/academy/courses'],['Teachers','teachers','/academy/teachers'],['Personal space','personal','/academy/my'],['How it works','about','/academy/about'],['Pricing','pricing','/academy/pricing'],['Resources','resources','/academy/resources'],['Contact','contact','/academy/contact']]
+const allRoutes=[['Home','home','/academy'],['Find your learning path','path','/academy/path'],['Courses','courses','/academy/courses'],['Teachers','teachers','/academy/teachers'],['Personal space','personal','/academy/my'],['How it works','about','/academy/about'],['Pricing','pricing','/academy/pricing'],['Resources','resources','/academy/resources'],['Contact','contact','/academy/contact'],["Today's practice",'practice','/academy/practice']]
 const hiddenRoutes=['courses','teachers','pricing'],routes=marketplaceVisible?allRoutes:allRoutes.filter(([,p])=>!hiddenRoutes.includes(p))
 try{
  for(const r of ['guest','student','teacher','admin']){
   await mount(r)
   const mobile=()=>tree.root.find(n=>n.props.className==='academy-bottom-nav')
   const mobileButton=label=>mobile().findAllByType('button').find(n=>text(n)===label)
-  for(const [label,expected] of (marketplaceVisible?(r==='guest'?[['Courses','courses'],['Teachers','teachers'],['Home','home']]:[['My courses','personal'],['My Academy','personal'],['Profile','personal'],['Home','home']]):(r==='guest'?[['Find your learning path','path'],['Learning articles','posts'],['Home','home']]:[['Find your learning path','path'],['My Academy','personal'],['Profile','personal'],['Home','home']]))){
+  for(const [label,expected] of (marketplaceVisible?(r==='guest'?[['Courses','courses'],['Teachers','teachers'],['Home','home']]:[['My courses','personal'],['My Academy','personal'],['Profile','personal'],['Home','home']]):(r==='guest'?[['Find your learning path','path'],['Learning articles','posts'],['Home','home']]:[["Today's practice",'practice'],['My Academy','personal'],['Profile','personal'],['Home','home']]))){
    await act(async()=>mobileButton(label).props.onClick());await flush();assert.equal(page(),expected);assert.equal(mobileButton(label).props['aria-current'],'page');checks+=2
   }
   if(r!=='guest'){
