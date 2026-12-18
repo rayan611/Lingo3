@@ -38,6 +38,12 @@ const UsersChunk = lazyScreen(() => import('./AcademyUsers'), 'AcademyUsers')
 const PostsChunk = lazyScreen(() => import('./AcademyPosts'), 'AcademyPosts')
 const PracticeChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPractice')
 const PracticeReportChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPracticeReport')
+const SiteControlsChunk = lazyScreen(() => import('./AcademyAdminStudio'), 'AdminSiteControls')
+const AiSettingsChunk = lazyScreen(() => import('./AcademyAdminStudio'), 'AdminAiSettings')
+const SectionsEditorChunk = lazyScreen(() => import('./AcademyAdminStudio'), 'AdminSectionsEditor')
+const WordBankChunk = lazyScreen(() => import('./AcademyAdminStudio'), 'AdminWordBank')
+const StudioOverviewChunk = lazyScreen(() => import('./AcademyAdminStudio'), 'AdminStudioOverview')
+const PostStudioChunk = lazyScreen(() => import('./AcademyPosts'), 'AcademyPostStudio')
 const AcademyPortal = lazyPanel<ComponentProps<typeof PortalChunk>>(PortalChunk)
 const AcademySeoManager = lazyPanel<ComponentProps<typeof SeoManagerChunk>>(SeoManagerChunk)
 const AcademyAdminLifecycle = lazyPanel<ComponentProps<typeof AdminLifecycleChunk>>(AdminLifecycleChunk)
@@ -45,11 +51,31 @@ const AcademyUsers = lazyPanel<ComponentProps<typeof UsersChunk>>(UsersChunk)
 const AcademyPosts = lazyPanel<ComponentProps<typeof PostsChunk>>(PostsChunk)
 const AcademyPractice = lazyPanel<ComponentProps<typeof PracticeChunk>>(PracticeChunk)
 const AcademyPracticeReport = lazyPanel<ComponentProps<typeof PracticeReportChunk>>(PracticeReportChunk)
+const AdminSiteControls = lazyPanel<ComponentProps<typeof SiteControlsChunk>>(SiteControlsChunk)
+const AdminAiSettings = lazyPanel<ComponentProps<typeof AiSettingsChunk>>(AiSettingsChunk)
+const AdminSectionsEditor = lazyPanel<ComponentProps<typeof SectionsEditorChunk>>(SectionsEditorChunk)
+const AdminWordBank = lazyPanel<ComponentProps<typeof WordBankChunk>>(WordBankChunk)
+const AdminStudioOverview = lazyPanel<ComponentProps<typeof StudioOverviewChunk>>(StudioOverviewChunk)
+const AcademyPostStudio = lazyPanel<ComponentProps<typeof PostStudioChunk>>(PostStudioChunk)
+const SECTION_OF_PAGE: Partial<Record<AcademyPage, SectionId>> = {
+  practice: 'practice',
+  path: 'path',
+  posts: 'posts',
+  postDetail: 'posts',
+  about: 'about',
+  contact: 'contact'
+}
+type AdminPanel = 'home' | 'users' | 'sections' | 'articles' | 'bank' | 'ai' | 'enrollments' | 'courses' | 'teachers' | 'seo'
+/** Admin Studio tabs. Enrollments and the course/teacher editors only exist while the catalogue is shown (D-12). */
+const ADMIN_PANELS: readonly AdminPanel[] = ACADEMY_MARKETPLACE_VISIBLE
+  ? ['home', 'users', 'sections', 'articles', 'bank', 'ai', 'enrollments', 'courses', 'teachers', 'seo']
+  : ['home', 'users', 'sections', 'articles', 'bank', 'ai', 'seo']
 
 import type { Locale } from './types'
 import { C } from './copy'
 import { subjects, blankCourse, blankTeacher } from './constants'
 import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
+import { useSiteSettings, type SectionId } from './siteSettings'
 type AcademyTheme = 'light' | 'dark'
 type AcademyDialog = { type: 'login' } | { type: 'booking'; teacherId: string; courseId?: string }
 type AcademyPage =
@@ -229,10 +255,9 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
       { user_id: string; email: string | null; display_name: string | null; teacher_id: string | null }[]
     >([])
   const [spaceView, setSpaceView] = useState<'student' | 'teacher'>('student')
-  const [adminPanel, setAdminPanel] = useState<
-    'home' | 'users' | 'enrollments' | 'courses' | 'teachers' | 'seo'
-  >('home')
-  const openAdminPanel = (next: 'home' | 'users' | 'enrollments' | 'courses' | 'teachers' | 'seo') => {
+  const [adminPanel, setAdminPanel] = useState<AdminPanel>('home')
+  const [sectionsRevision, setSectionsRevision] = useState(0)
+  const openAdminPanel = (next: AdminPanel) => {
     window.history.pushState({ ...window.history.state, academyAdminPanel: next }, '', window.location.href)
     setAdminPanel(next)
   }
@@ -377,7 +402,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
       setDialog(window.history.state?.academyDialog ?? null)
       setPage(academyPageFromPath(window.location.pathname))
       const a = window.history.state?.academyAdminPanel
-      setAdminPanel(['home', 'users', 'enrollments', 'courses', 'teachers', 'seo'].includes(a) ? a : 'home')
+      setAdminPanel(ADMIN_PANELS.includes(a) ? a : 'home')
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -463,6 +488,18 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
   const text = (v: I18nText | undefined) => v?.[locale] || v?.en || Object.values(v || {})[0] || '',
     list = (v: I18nList | undefined) => v?.[locale] || v?.en || Object.values(v || {})[0] || []
   const languageOptions = academyLanguages.filter(x => x.status === 'active' || isAdmin)
+  // Admin Studio > Academy sections: a section that is off leaves the menus and its address opens the Academy home.
+  // Admins keep seeing everything so they can check a section before turning it on.
+  const siteSettings = useSiteSettings()
+  const off = (p: AcademyPage) => {
+    const id = SECTION_OF_PAGE[p]
+    return !!id && !isAdmin && !siteSettings.sections[id]
+  }
+  useEffect(() => {
+    if (!off(page)) return
+    setPage('home')
+    window.history.replaceState(window.history.state, '', ACADEMY_PATHS.home + window.location.search)
+  }, [page, isAdmin, siteSettings])
   const languageLabel = (code: string) => {
     const row = academyLanguages.find(x => x.code === code)
     return row ? text(row.name_i18n) : subjects[code]?.[locale] || code
@@ -859,7 +896,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           ref={navRef}
         >
           <button onClick={() => go('home')}>{t.home}</button>
-          <button onClick={() => go('practice')}>{practiceLabel}</button>
+          <button hidden={off('practice')} onClick={() => go('practice')}>{practiceLabel}</button>
           {ACADEMY_MARKETPLACE_VISIBLE && (
             <>
               <button onClick={() => go('courses')}>{t.courses}</button>
@@ -869,8 +906,8 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           <details onToggle={onMenuToggle}>
             <summary>{t.learn}</summary>
             <div className="academy-menu">
-              <button onClick={() => go('path')}>{t.path}</button>
-              <button onClick={() => go('posts')}>
+              <button hidden={off('path')} onClick={() => go('path')}>{t.path}</button>
+              <button hidden={off('posts')} onClick={() => go('posts')}>
                 {locale === 'fa'
                   ? 'مطالب آموزشی'
                   : locale === 'sv'
@@ -938,10 +975,10 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           <details onToggle={onMenuToggle}>
             <summary>{t.about}</summary>
             <div className="academy-menu">
-              <button onClick={() => go('about')}>{t.how}</button>
+              <button hidden={off('about')} onClick={() => go('about')}>{t.how}</button>
               {ACADEMY_MARKETPLACE_VISIBLE && <button onClick={() => go('pricing')}>{t.pricing}</button>}
               {ACADEMY_MARKETPLACE_VISIBLE && <button onClick={() => go('resources')}>{t.resources}</button>}
-              <button onClick={() => go('contact')}>{t.contact}</button>
+              <button hidden={off('contact')} onClick={() => go('contact')}>{t.contact}</button>
             </div>
           </details>
           <button
@@ -1014,7 +1051,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               <button
                 type="button"
                 aria-current={page === 'path' ? 'page' : undefined}
-                onClick={() => go('path')}
+                hidden={off('path')} onClick={() => go('path')}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
@@ -1024,7 +1061,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               <button
                 type="button"
                 aria-current={page === 'posts' || page === 'postDetail' ? 'page' : undefined}
-                onClick={() => go('posts')}
+                hidden={off('posts')} onClick={() => go('posts')}
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1m0-14c2-2 5-2 9-1v14c-4-1-7-1-9 1m0-14v14" />
@@ -1088,7 +1125,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <button
               type="button"
               aria-current={page === 'practice' ? 'page' : undefined}
-              onClick={() => go('practice')}
+              hidden={off('practice')} onClick={() => go('practice')}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
@@ -1295,7 +1332,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                       }
                     </button>
                     <button onClick={() => go('courses')}>{t.browse}</button>
-                    <button onClick={() => go('path')}>{t.path}</button>
+                    <button hidden={off('path')} onClick={() => go('path')}>{t.path}</button>
                   </div>
                   {[...new Set(activeTeachers.flatMap(x => x.teaching_languages))].length > 0 && (
                     <div className="ac-filter-chips" role="group" aria-label={t.language}>
@@ -1559,11 +1596,11 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                     }
                   </p>
                   <div className="academy-actions">
-                    <button className="academy-primary" onClick={() => go('practice')}>
+                    <button className="academy-primary" hidden={off('practice')} onClick={() => go('practice')}>
                       {practiceLabel}
                     </button>
-                    <button onClick={() => go('path')}>{t.path}</button>
-                    <button onClick={() => go('posts')}>{postsLabel}</button>
+                    <button hidden={off('path')} onClick={() => go('path')}>{t.path}</button>
+                    <button hidden={off('posts')} onClick={() => go('posts')}>{postsLabel}</button>
                     <button onClick={() => navigateProduct('/', { directApp: true })}>{t.app}</button>
                   </div>
                 </div>
@@ -1887,7 +1924,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                       <button onClick={() => go('teachers')}>{t.teachers}</button>
                     </>
                   )}
-                  <button onClick={() => go('posts')}>
+                  <button hidden={off('posts')} onClick={() => go('posts')}>
                     {locale === 'fa'
                       ? 'مطالب آموزشی'
                       : locale === 'sv'
@@ -1934,7 +1971,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                       {text(x.title_i18n)}
                     </button>
                     {x.price_sek == null ? (
-                      <button type="button" className="academy-text-link" onClick={() => go('contact')}>
+                      <button type="button" className="academy-text-link" hidden={off('contact')} onClick={() => go('contact')}>
                         {t.contact}
                       </button>
                     ) : (
@@ -2054,29 +2091,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               <span>{t.adminB}</span>
             </div>
             <nav className="academy-portal-nav" aria-label={t.adminTitle}>
-              {(
-                [
-                  [
-                    'users',
-                    {
-                      fa: 'کاربران و دسترسی‌ها',
-                      en: 'Users & access',
-                      sv: 'Användare och behörighet',
-                      de: 'Benutzer und Rechte'
-                    }[locale]
-                  ],
-                  [
-                    'enrollments',
-                    { fa: 'ثبت‌نام‌ها', en: 'Enrollments', sv: 'Registreringar', de: 'Anmeldungen' }[locale]
-                  ],
-                  ['courses', t.courseEditor],
-                  ['teachers', t.teacherEditor],
-                  [
-                    'seo',
-                    { fa: 'سئو و گوگل', en: 'SEO & Google', sv: 'SEO & Google', de: 'SEO & Google' }[locale]
-                  ]
-                ] as const
-              ).map(([id, label]) => (
+              {ADMIN_PANELS.filter(id => id !== 'home').map(id => (
                 <button
                   key={id}
                   type="button"
@@ -2088,7 +2103,21 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                     if (id === 'enrollments') revealEditor(enrollmentsRef)
                   }}
                 >
-                  {label}
+                  {id === 'courses'
+                    ? t.courseEditor
+                    : id === 'teachers'
+                      ? t.teacherEditor
+                      : (
+                          {
+                            users: { fa: 'کاربران و دسترسی‌ها', en: 'Users & access', sv: 'Användare och behörighet', de: 'Benutzer und Rechte' },
+                            sections: { fa: 'بخش‌های آکادمی', en: 'Academy sections', sv: 'Academy-delar', de: 'Academy-Bereiche' },
+                            articles: { fa: 'مطالب و بخش‌ها', en: 'Articles & sections', sv: 'Artiklar och avsnitt', de: 'Artikel und Bereiche' },
+                            bank: { fa: 'بانک واژه‌ها', en: 'Word bank', sv: 'Ordbank', de: 'Wortbank' },
+                            ai: { fa: 'هوش مصنوعی ویژه', en: 'Premium AI', sv: 'Premium-AI', de: 'Premium-KI' },
+                            enrollments: { fa: 'ثبت‌نام‌ها', en: 'Enrollments', sv: 'Registreringar', de: 'Anmeldungen' },
+                            seo: { fa: 'سئو و گوگل', en: 'SEO & Google', sv: 'SEO & Google', de: 'SEO & Google' }
+                          } as Record<string, Record<Locale, string>>
+                        )[id][locale]}
                 </button>
               ))}
             </nav>
@@ -2104,16 +2133,34 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 {{ fa: 'بازگشت', en: 'Back', sv: 'Tillbaka', de: 'Zurück' }[locale]}
               </button>
             )}
-            {adminPanel === 'home' && (
-              <AcademyAdminOverview
-                locale={locale}
-                onOpen={id => {
-                  openAdminPanel(id)
-                  if (id === 'courses') revealEditor(courseEditorRef)
-                  if (id === 'teachers') revealEditor(teacherEditorRef)
-                  if (id === 'enrollments') revealEditor(enrollmentsRef)
-                }}
-              />
+            {adminPanel === 'home' &&
+              (ACADEMY_MARKETPLACE_VISIBLE ? (
+                <AcademyAdminOverview
+                  locale={locale}
+                  onOpen={id => {
+                    openAdminPanel(id)
+                    if (id === 'courses') revealEditor(courseEditorRef)
+                    if (id === 'teachers') revealEditor(teacherEditorRef)
+                    if (id === 'enrollments') revealEditor(enrollmentsRef)
+                  }}
+                />
+              ) : (
+                <AdminStudioOverview locale={locale} onOpen={openAdminPanel} />
+              ))}
+            {adminPanel === 'sections' && <AdminSiteControls locale={locale} />}
+            {adminPanel === 'ai' && <AdminAiSettings locale={locale} onUsers={() => openAdminPanel('users')} />}
+            {adminPanel === 'bank' && <AdminWordBank locale={locale} />}
+            {adminPanel === 'articles' && (
+              <>
+                <AdminSectionsEditor locale={locale} onChanged={() => setSectionsRevision(n => n + 1)} />
+                <AcademyPostStudio
+                  locale={locale}
+                  userId={userId!}
+                  isAdmin
+                  open
+                  sectionsRevision={sectionsRevision}
+                />
+              </>
             )}
             {adminPanel === 'seo' && (
               <AcademySeoManager locale={locale} userId={userId!} courses={courses} teachers={teachers} />
@@ -2121,21 +2168,23 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <div hidden={adminPanel !== 'users'}>
               <details className="academy-card" open>
                 <summary>{workspaceLabel(locale, 'کاربران و دسترسی‌ها', 'Users and access')}</summary>
-                <AcademyAdminLifecycle
-                  locale={locale}
-                  courses={courses}
-                  teachers={teachers.filter(t => t.status === 'active')}
-                  enrollments={adminEnrollments}
-                  onChanged={() => void refresh()}
-                />
+                {ACADEMY_MARKETPLACE_VISIBLE && (
+                  <AcademyAdminLifecycle
+                    locale={locale}
+                    courses={courses}
+                    teachers={teachers.filter(t => t.status === 'active')}
+                    enrollments={adminEnrollments}
+                    onChanged={() => void refresh()}
+                  />
+                )}
                 <AcademyUsers
                   locale={locale}
-                  onCourses={id => {
+                  onCourses={!ACADEMY_MARKETPLACE_VISIBLE ? undefined : id => {
                     setAdminFilter(id)
                     openAdminPanel('enrollments')
                     revealEditor(enrollmentsRef)
                   }}
-                  onTeacher={u => {
+                  onTeacher={!ACADEMY_MARKETPLACE_VISIBLE ? undefined : u => {
                     openAdminPanel('teachers')
                     revealEditor(teacherEditorRef)
                     const teacher = teachers.find(t => t.id === u.teacher_id)
@@ -2156,6 +2205,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 />
               </details>
             </div>
+            {ACADEMY_MARKETPLACE_VISIBLE && (<>
             <div hidden={adminPanel !== 'enrollments'}>
               <AcademyAssignStudent
                 locale={locale}
@@ -3159,6 +3209,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 </details>
               </div>
             </div>
+            </>)}
           </section>
         )}
         {page === 'resources' && (

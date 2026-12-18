@@ -1,3 +1,9 @@
+## 2026-12-18 — Admin Studio rebuilt (v0.8.6)
+
+See CHANGELOG. Branch `claude/project-thread-eicqqv`, PR pending. **Implemented and tested** (`npm test` switch off and on, typecheck, build); **not merged, not deployed**. **Blocker:** migration `20261218120000_academy_admin_controls.sql` is written but NOT applied to the Lingo3 database (the session's auto mode refused a production database change; needs the owner's go-ahead). Until it is applied the new tabs show their empty/fallback states and saving fails with a database error; everything else behaves as v0.8.5. **Premium AI needs** `ANTHROPIC_API_KEY` on Vercel (already used as the last fallback); without it premium learners simply get the free chain. **Next action:** owner approves the migration → apply with the Supabase connection, check advisors, then review the preview and deploy (D-01). The old `academy_admin_users` body is in migration `20261118172726` plus the live phone/username/last_sign_in_at fields (restore from git history if the undo is ever run).
+
+**Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`: no new URL; sections can now be switched off by an admin.
+
 2026-12-18 · v0.8.5 production: PR #80 squash-merged to main as cef564c0a39f0e4f192b8c124051d41a9f655c10; production deployment dpl_DAUdxK88xeRWq46KaZaMpB97xRVN READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.5. No database change. Not checked from the build session: lingo3.com directly (blocked there), a signed-in account. Rollback target: v0.8.4 dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 (commit 6d9ba5c8).
 
 ## 2026-12-18 — Practice report in My Academy (v0.8.5)

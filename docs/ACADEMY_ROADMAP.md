@@ -1,3 +1,7 @@
+## 2026-12-18 — Admin Studio controls (v0.8.6)
+
+Admin can switch Academy sections, practice modes/topics/lengths, edit users and AI plans, add admins, import bank words and manage article sections/sub-sections; premium AI (Claude first, journal analysis) is granted per user. Open: apply the migration, online payment for premium, role-play, import of the owner's journal.
+
 ## 2026-12-18 — Practice modes (v0.8.4)
 
 All modes of the owner's practice routine except role-play are in `/academy/practice`. Open: role-play, import of the owner's existing journal and word sheet, reminders.

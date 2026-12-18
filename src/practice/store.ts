@@ -29,7 +29,7 @@ export interface Journal {
   notes: Note[]
 }
 
-type Kind = 'word' | 'tap' | 'mistake' | 'topic' | 'session' | 'profile' | 'note'
+type Kind = 'word' | 'tap' | 'mistake' | 'topic' | 'session' | 'profile' | 'note' | 'analysis'
 type Row = { kind: Kind; id: string; payload: unknown }
 
 export async function loadJournal(userId: string, lang = PRACTICE_LANG): Promise<Journal> {
@@ -132,8 +132,20 @@ export async function loadAppWords(userId: string, lang = PRACTICE_LANG): Promis
     }))
 }
 
-/** The 5000-word Swedish bank shipped with the reading library, used to fill a short list at the learner's level. */
+/**
+ * The 5000-word Swedish bank shipped with the reading library, plus the words an admin added in Admin Studio
+ * (table practice_bank_words; an admin word replaces a shipped word with the same headword). Used to fill a short
+ * list at the learner's level. Either source may fail on its own; the other is still used.
+ */
 export async function loadBank(): Promise<BankWord[]> {
+  const [shipped, admin] = await Promise.all([loadShippedBank(), loadAdminBank()])
+  if (!admin.length) return shipped
+  const byKey = new Map(shipped.map(w => [w.sv.toLocaleLowerCase(), w]))
+  for (const w of admin) byKey.set(w.sv.toLocaleLowerCase(), w)
+  return [...byKey.values()]
+}
+
+async function loadShippedBank(): Promise<BankWord[]> {
   try {
     const res = await fetch('/reading/vocab.json')
     if (!res.ok) return []
@@ -141,6 +153,28 @@ export async function loadBank(): Promise<BankWord[]> {
     return rows
       .filter(r => r.sv && r.l)
       .map(r => ({ sv: r.sv, en: r.en, level: r.l, example: r.x?.[0], forms: r.f, pos: r.t }))
+  } catch {
+    return []
+  }
+}
+
+async function loadAdminBank(): Promise<BankWord[]> {
+  if (!authConfigured) return []
+  try {
+    const { data, error } = await supabase()
+      .from('practice_bank_words')
+      .select('word,en,level,pos,forms,example')
+      .eq('lang', 'sv')
+      .limit(10000)
+    if (error || !data) return []
+    return (data as { word: string; en: string; level: string; pos: string; forms: string[]; example: string }[]).map(r => ({
+      sv: r.word,
+      en: r.en,
+      level: r.level,
+      example: r.example || undefined,
+      forms: r.forms?.length ? r.forms : undefined,
+      pos: r.pos || undefined
+    }))
   } catch {
     return []
   }
@@ -251,5 +285,53 @@ export const gradeAnswer = (body: {
   answer: string
   text?: string
 }) => callPractice<GradeResult>({ action: 'grade', ...body })
+
+export interface AnalysisResult {
+  headline: string
+  level: Level | ''
+  strengths: string[]
+  weaknesses: { area: string; why: string; practice: string }[]
+  plan: string[]
+}
+export interface SavedAnalysis extends AnalysisResult {
+  date: string
+}
+
+export const analyzeJournal = (body: { level: Level; explain: string; summary: string }) =>
+  callPractice<AnalysisResult>({ action: 'analyze', ...body })
+
+/** The latest saved analysis (one row per day; the newest wins). Missing kind or table: null. */
+export async function loadLatestAnalysis(userId: string, lang = PRACTICE_LANG): Promise<SavedAnalysis | null> {
+  if (!authConfigured) return null
+  try {
+    const { data } = await supabase()
+      .from('practice_items')
+      .select('payload')
+      .eq('user_id', userId)
+      .eq('lang', lang)
+      .eq('kind', 'analysis')
+      .order('id', { ascending: false })
+      .limit(1)
+    return ((data?.[0] as { payload?: SavedAnalysis } | undefined)?.payload ?? null) as SavedAnalysis | null
+  } catch {
+    return null
+  }
+}
+export const analysisRow = (a: SavedAnalysis) => ({ kind: 'analysis' as const, id: a.date, payload: a })
+
+/** The signed-in learner's AI plan: premium (set by an admin; admins too) or free. Any failure: free. */
+export async function loadAiPlan(): Promise<{ tier: 'free' | 'premium'; until: string | null; analysis: boolean }> {
+  const free = { tier: 'free' as const, until: null, analysis: false }
+  if (!authConfigured) return free
+  try {
+    const { data, error } = await supabase().rpc('practice_ai_plan')
+    if (error || !data) return free
+    const d = data as { tier?: string; until?: string | null; ai?: { analysis?: boolean } }
+    const tier = d.tier === 'premium' ? 'premium' : 'free'
+    return { tier, until: d.until ?? null, analysis: tier === 'premium' && d.ai?.analysis !== false }
+  } catch {
+    return free
+  }
+}
 
 export type { Minutes }
