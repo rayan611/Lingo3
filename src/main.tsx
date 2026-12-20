@@ -12,6 +12,7 @@ import { App } from './App'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { InstallBanner } from './ui/InstallBanner'
 import { UpdateBanner } from './ui/UpdateBanner'
+import { LegalFoot } from './ui/Legal'
 import { startUpdates } from './lib/updates'
 import './styles.css'
 
@@ -32,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
       <InstallBanner />
       <UpdateBanner />
       <App />
+      <LegalFoot />
     </ErrorBoundary>
   </StrictMode>,
 )

@@ -18,6 +18,7 @@ import {
   type VocabEntry,
 } from '../reading/library'
 import { addRelatedWord } from '../ai/expand'
+import { recordTap } from '../practice/store'
 import { SpeakButton } from './SpeakButton'
 import type { Settings } from '../db/types'
 
@@ -160,7 +161,10 @@ function Reader({ story, index, settings, isDone, onToggleDone, onBack, onNext }
 
   function tap(word: string) {
     setStatus('')
-    setPicked({ word, hits: index ? lookupWord(index, word) : null })
+    const hits = index ? lookupWord(index, word) : null
+    setPicked({ word, hits })
+    // A tapped word joins the Academy practice list (signed-in only, silent on failure).
+    void recordTap({ word, base: hits?.[0] ? lemmaOf(hits[0]) : undefined, meaning: hits?.[0]?.en })
   }
 
   async function add(lemma: string) {

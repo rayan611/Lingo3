@@ -6,6 +6,7 @@ import type { Settings } from '../db/types'
 import { authConfigured, supabase } from '../auth/supabase'
 import { AiUnavailableError, aiErrorText, aiDownStatus } from '../ai/unavailable'
 import { addRelatedWord } from '../ai/expand'
+import { recordTap } from '../practice/store'
 import { parseDelimited, sniffDelimiter } from '../lib/csv'
 import { buildIndex, loadVocab, lookupWord, type VocabEntry, type VocabIndex } from '../reading/library'
 import {
@@ -131,6 +132,12 @@ function Reader({ settings, state, patchState, words, bank, index, stories, card
   const [error, setError] = useState('')
   const [showEn, setShowEn] = useState(true)
   const [picked, setPicked] = useState<{ word: string; k: string } | null>(null)
+  const pick = (w: string) => {
+    setPicked({ word: w, k: key(w) })
+    // A tapped word joins the Academy practice list (signed-in only, silent on failure).
+    const hit = lookupWord(index, w)?.[0]
+    void recordTap({ word: w, base: hit ? hit.sv.replace(/\(.*?\)/g, '').split('/')[0].replace(/^(en|ett|att)\s+/i, '').trim() : undefined, meaning: hit?.en })
+  }
   const [filter, setFilter] = useState<'all' | 'starred'>('all')
   const [note, setNote] = useState('')
   const ctl = useRef<AbortController | null>(null)
@@ -275,10 +282,10 @@ function Reader({ settings, state, patchState, words, bank, index, stories, card
         ) : (
           <>
             <p className="muted small">{meta} · {current.paragraphs.join(' ').split(/\s+/).filter(Boolean).length} ord</p>
-            <h3 lang="sv"><Tokens text={current.title} story={current} targets={targets} onPick={(w) => setPicked({ word: w, k: key(w) })} picked={picked?.k} /></h3>
+            <h3 lang="sv"><Tokens text={current.title} story={current} targets={targets} onPick={pick} picked={picked?.k} /></h3>
             {current.titleEn && <p className="muted">{current.titleEn}</p>}
             {current.paragraphs.map((p, i) => (
-              <p key={i} className="story-para" lang="sv"><Tokens text={p} story={current} targets={targets} onPick={(w) => setPicked({ word: w, k: key(w) })} picked={picked?.k} /></p>
+              <p key={i} className="story-para" lang="sv"><Tokens text={p} story={current} targets={targets} onPick={pick} picked={picked?.k} /></p>
             ))}
             <div className="row">
               <SpeakButton text={[current.title, ...current.paragraphs].join('. ')} lang="sv" label="Listen" rate={settings.speechRate} />

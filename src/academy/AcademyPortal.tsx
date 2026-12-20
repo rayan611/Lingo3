@@ -21,6 +21,7 @@ import { AcademyScheduleStudent } from './AcademyScheduleStudent'
 import { AcademyWeekPicker } from './AcademyWeekPicker'
 
 import type { Locale } from './types'
+import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
 type Course = { id: string; subject_code: string; level_code: string; title_i18n: Record<string, string> }
 type Teacher = {
   id: string
@@ -1570,6 +1571,7 @@ export function AcademyPortal({
           />
         )}
         {presentation === 'summary' && userId && <AcademyProgressCard userId={userId} locale={locale} />}
+        {ACADEMY_MARKETPLACE_VISIBLE && (
         <section className="academy-card">
           <div className="academy-discover-head">
             <h2>{t.myCourses}</h2>
@@ -1596,6 +1598,7 @@ export function AcademyPortal({
             ))
           )}
         </section>
+        )}
         {presentation === 'summary' && (
           <>
             <section className="academy-card">

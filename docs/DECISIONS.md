@@ -5,6 +5,20 @@ entry without the owner's say-so; add a new entry that supersedes it instead. Cu
 `docs/DEVELOPMENT_HANDOFF.md`, chronology in `docs/DEVELOPMENT_HISTORY.md`, remaining work in `docs/ACADEMY_ROADMAP.md`
 and `docs/ACADEMY_IMPROVEMENT_PLAN.md`, UI rules in `docs/UI_STANDARDS.md`.
 
+## D-13 · 2026-12-18 · Academy practice keeps its own data and schedule
+Academy may not read Dexie (D-04), so daily practice stores everything in one owner-only table `practice_items` and
+reads App words from the synced `concepts`/`entries`/`cards` tables. Practice words follow their own 1/3/7/14-day
+review; App FSRS lapses only raise a word's priority, and practice never writes to App cards. Model calls reuse the
+existing story (20/h) and translate (60/h) buckets. **Consequence:** do not write practice results into `cards`; a new
+practice kind is a new `kind` value (update the check constraint additively).
+
+## D-12 · 2026-12-18 · Courses and teachers are hidden, not removed
+Owner request: no course or teacher screens for visitors or students for now, but keep the data. One switch,
+`ACADEMY_MARKETPLACE_VISIBLE` in `src/academy/visibility.ts`, gates every visitor/student entry point and the server
+sitemap/indexing; tables, rows, Admin Studio editors and teacher workspaces stay. **Consequence:** new visitor/student
+links to courses, teachers or pricing must check the switch; tests read it and cover both states. Do not drop tables
+or delete rows because of this decision. **2026-12-18 extension:** the owner asked that nothing of courses, teachers or earlier courses stays visible, so the switch also hides the signed-in class summary, `/academy/resources` and the student/teacher space on `/academy/my` (replaced by the practice report); Admin Studio stays.
+
 ## D-11 · 2026-11-26 · Three ways to create the teacher–student link, one result
 (1) Admin assigns a student to a course and teacher (`academy_admin_assign_student`); (2) the student requests a trial/lesson and suggests up to three times, the teacher confirms one; (3) the teacher fixes repeating lessons for a student (`academy_teacher_schedule_student`). All end in an enrollment, a learning space and confirmed bookings. A single suggested free slot is reserved immediately; several suggestions reserve nothing until confirmed. **Consequence:** do not add a fourth path; extend these. The limit of three suggestions is in the column check and the UI (`MAX_OPTIONS`).
 

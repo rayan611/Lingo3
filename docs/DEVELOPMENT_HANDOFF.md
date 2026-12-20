@@ -1,3 +1,25 @@
+2026-12-18 · v0.8.5 production: PR #80 squash-merged to main as cef564c0a39f0e4f192b8c124051d41a9f655c10; production deployment dpl_DAUdxK88xeRWq46KaZaMpB97xRVN READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.5. No database change. Not checked from the build session: lingo3.com directly (blocked there), a signed-in account. Rollback target: v0.8.4 dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 (commit 6d9ba5c8).
+
+## 2026-12-18 — Practice report in My Academy (v0.8.5)
+
+See CHANGELOG. Branch `claude/project-thread-ndavg7`, PR pending. **Tested:** `npm test` (switch off and on), typecheck, build. **Not verified:** a phone, a real account with practice data. **Note:** while D-12 is on, teachers reach no classroom tool from the menu; Admin Studio is unchanged.
+
+2026-12-18 · v0.8.4 production (includes v0.8.2 and v0.8.3): PR #79 squash-merged to main as 6d9ba5c84127b1fe2a54792ed48f9f479ed7b46b; production deployment dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.4 and /api/practice answers (405 to GET). Migrations 20261218100000 and 20261218110000 (public.practice_items) applied before deploy. Not checked from the build session: lingo3.com directly (blocked there), a signed-in practice run with live model keys. Rollback target: v0.8.1 dpl_6GmrJFpJCqM3spwms7KVL9bp67kN (commit 651c4b89); the extra table is harmless to leave.
+
+## 2026-12-18 — Practice modes (v0.8.4)
+
+See CHANGELOG. Same branch and PR #79. Migration `20261218110000` (kind `note`) applied. **Tested:** `npm test` with the switch off and on, typecheck, build. **Not verified:** live model output for lessons, follow-ups and the level check; a phone. **Not built:** role-play (owner declined for now).
+
+## 2026-12-18 — Academy daily practice (v0.8.3)
+
+See CHANGELOG. **Implemented on branch `claude/project-thread-ndavg7` (PR #79, together with v0.8.2); not merged or deployed.** Migration `20261218100000` (`public.practice_items`) is applied to the Lingo3 database; the shipped app ignores it. **Tested:** `npm test` (incl. `scripts/check-practice.ts`) with the catalogue switch off and on, typecheck, build. **Not verified:** real model calls through `/api/practice`, a phone, signed-in screens with real data. **Next action:** owner review; on deploy no new environment variable is needed (uses the existing model keys).
+
+## 2026-12-18 — Courses and teachers hidden (v0.8.2)
+
+See CHANGELOG. **Implemented and tested on branch `claude/project-thread-ndavg7`; not merged or deployed.** One switch `src/academy/visibility.ts` (D-12). **Tested:** `npm test` with the switch off and on (navigation, behaviour and SEO checks follow the switch), typecheck, build. **Not verified:** a real phone, signed-in screens with real data. **Signed-in home** still shows the class summary (Today card, upcoming classes, homework) for students who have classes; it is empty for others and is the place where the planned daily practice will go. **Next action:** owner review of the PR; then the daily-practice plan (word list, practice journal, daily test) once approved.
+
+**Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (catalogue routes now open Academy home).
+
 ## 2026-12-02 — Ordberättelser (v0.8.1)
 
 See CHANGELOG. **Implemented, merged (PR #76, 651c4b89) and deployed to production as dpl_C6sgJijW1PpfzSCHGkibBU9zAksa (READY, 2026-12-02); live version file and real model output not yet checked.** **Database:** migration `20261201120000_ordberattelser.sql` applied to the Lingo3 project (table `ord_items`, RLS owner-only; existing `stamp_synced_at` reused). **Tested:** `npm test` (includes new `check-ord.ts`: scheduling, queue, glossary merge per language, endpoint validation, sync reconcile on fake IndexedDB), typecheck, build. **Not verified:** real model answers (needs a signed-in session and provider keys), real phone/RTL layout of the word card for Persian, a second device syncing. **Risks:** preview builds share the production Supabase project; merging `main` is a release. **Next action:** open a preview, sign in, press "Ny text", tap words with e.g. Persian + Italian selected, review a card, then check a second device receives the deck.
