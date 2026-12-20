@@ -35,7 +35,7 @@ The meter that ran out first (Dec 2026) is **Fluid Active CPU (4 h per month)**:
 - [ ] Any new `force-dynamic`, cron, or middleware matcher since last week?
 
 ## Project-specific: lingo3 (Vite app plus serverless functions in `/api`)
-**Known facts:** `vercel.json` rewrites `/`, `/academy`, `/academy/*` and `/sitemap.xml` to **`api/academy-page`**, so every visit to the public landing and academy pages runs a function. Its responses carry only `Cache-Control: public, s-maxage=60`. `git.deploymentEnabled.main` is `false` (pushes to `main` do not deploy: confirm that is intended).
+**Known facts:** `vercel.json` rewrites `/`, `/academy`, `/academy/*` and `/sitemap.xml` to **`api/academy-page`**, so every visit to the public landing and academy pages runs a function. Its responses carried only `s-maxage=60`; now `public, s-maxage=900, stale-while-revalidate=3600` (done Dec 2026). `git.deploymentEnabled.main` is `false` (pushes to `main` do not deploy: confirm that is intended).
 - **Biggest lever:** raise the cache on `api/academy-page` (HTML and sitemap) from 60 s to something like `public, s-maxage=3600, stale-while-revalidate=86400`. The page then runs once an hour per URL instead of once per minute per URL. Keep `no-store` for the `noindex`/private variants.
 - Other functions (`ai-status`, `translate`, `tts`, `story`, `expand`, `grammar-examples`, `ord`, `academy-notify`, `locale`) are user actions: keep them lean, validate input first, return early on bad requests and bots.
 - `tts` and `translate` do the most work per call: cache their results (same text and language gives same answer) in the database or with `s-maxage` for GET.
