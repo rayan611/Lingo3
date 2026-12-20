@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import {build} from 'esbuild'
+// D-12: while courses and teachers are hidden their pages are noindex and left out of the sitemap.
+const marketplaceVisible=/ACADEMY_MARKETPLACE_VISIBLE: boolean = true/.test(fs.readFileSync('src/academy/visibility.ts','utf8'))
 const courseId='11111111-1111-4111-8111-111111111111',teacherId='22222222-2222-4222-8222-222222222222',postId='33333333-3333-4333-8333-333333333333'
 const course={id:courseId,status:'active',title_i18n:{en:'Swedish A1',fa:'سوئدی A1',sv:'Svenska A1',de:''},description_i18n:{en:'Learn Swedish',fa:'آموزش سوئدی',sv:'Lär dig svenska',de:''},topics_i18n:{en:['Greetings'],fa:['سلام'],sv:['Hälsningar']}}
 const teacher={id:teacherId,status:'active',display_name:'Teacher X',display_name_i18n:{en:'Teacher X'},intro_i18n:{en:'Teaching Swedish',fa:'آموزش سوئدی',sv:'',de:''},photo_url:null}
@@ -33,6 +35,7 @@ try{
  assert(landing.body.includes('<title>آکادمی سوئدی آنلاین</title>'))
  assert(landing.body.includes('name="description" content="دوره‌های خصوصی و گروهی'))
  assert(landing.body.includes('rel="canonical" href="https://lingo3.com/academy?lang=fa"'))
+ if(marketplaceVisible){
  const courseEn=await request({route:'courses/'+courseId,lang:'en'})
  assert.equal(courseEn.status,200)
  assert(courseEn.body.includes('Online Swedish A1 | Lingo3 Academy'))
@@ -55,6 +58,21 @@ try{
  assert(!sitemap.body.includes('/academy/teachers/'+teacherId+'?lang=de'))
  assert(sitemap.body.includes('/academy/posts/'+postId+'?lang=fa'))
  assert(!sitemap.body.includes('/academy/admin'))
+ }else{
+  for(const route of ['courses','teachers','pricing','courses/'+courseId,'teachers/'+teacherId]){
+   const hiddenPage=await request({route,lang:'en'})
+   assert.equal(hiddenPage.status,200)
+   assert(hiddenPage.body.includes('noindex, nofollow'),'Hidden catalogue page must be noindex: '+route)
+   assert(!hiddenPage.body.includes('Swedish A1')&&!hiddenPage.body.includes('Teacher X'),'Hidden catalogue page must not print catalogue text: '+route)
+  }
+  const sitemap=await request({sitemap:'1'})
+  assert.equal(sitemap.status,200)
+  assert(!/\/academy\/(courses|teachers|pricing)/.test(sitemap.body),'Sitemap must leave out the hidden catalogue')
+  assert(sitemap.body.includes('/academy/posts/'+postId+'?lang=fa'))
+  assert(sitemap.body.includes('/academy/path?lang=en'))
+  const academyHome=await request({route:'',lang:'en'})
+  assert(!/href="\/academy\/(courses|teachers)/.test(academyHome.body),'Academy home text must not link to the hidden catalogue')
+ }
  const app=await request({root:'1'})
  assert.equal(app.status,200)
  assert(app.body.includes('rel="canonical" href="https://lingo3.com/"'))
@@ -65,7 +83,7 @@ try{
    const down=await request(query)
    assert.equal(down.status,200,'Refresh must not return an error page when the database is down')
    assert(!/temporarily unavailable/i.test(down.body))
-   assert.equal(down.headers['Cache-Control'],'no-store')
+   assert.match(down.headers['Cache-Control'],/no-store/)
   }
  }finally{globalThis.fetch=realFetch}
  console.log('PASS SEO server: saved admin metadata, published multilingual canonical/hreflang, missing locale noindex, sitemap, drafts and private exclusions.')

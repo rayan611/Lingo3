@@ -92,8 +92,9 @@ export function AcademyPlacement({
 }: {
   locale: Locale
   onResult: (lang: PlacementLang, level: PlacementLevel) => void
-  onCourses: () => void
-  onTeachers: (lang: PlacementLang) => void
+  /** Left out while the course/teacher catalogue is hidden; the buttons are then not shown. */
+  onCourses?: () => void
+  onTeachers?: (lang: PlacementLang) => void
 }) {
   const t = T[locale]
   const [lang, setLang] = useState<PlacementLang>('sv')
@@ -196,12 +197,16 @@ export function AcademyPlacement({
             {done.correct} / {done.total} {t.score}
           </p>
           <div className="ac-teacher-actions">
-            <button type="button" className="ac-btn primary" onClick={() => onTeachers(lang)}>
-              {t.teachers}
-            </button>
-            <button type="button" className="ac-btn" onClick={onCourses}>
-              {t.courses}
-            </button>
+            {onTeachers && (
+              <button type="button" className="ac-btn primary" onClick={() => onTeachers(lang)}>
+                {t.teachers}
+              </button>
+            )}
+            {onCourses && (
+              <button type="button" className="ac-btn" onClick={onCourses}>
+                {t.courses}
+              </button>
+            )}
             <button type="button" className="ac-btn" onClick={reset}>
               {t.again}
             </button>

@@ -36,15 +36,20 @@ const SeoManagerChunk = lazyScreen(() => import('./AcademySeoManager'), 'Academy
 const AdminLifecycleChunk = lazyScreen(() => import('./AcademyAdminLifecycle'), 'AcademyAdminLifecycle')
 const UsersChunk = lazyScreen(() => import('./AcademyUsers'), 'AcademyUsers')
 const PostsChunk = lazyScreen(() => import('./AcademyPosts'), 'AcademyPosts')
+const PracticeChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPractice')
+const PracticeReportChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPracticeReport')
 const AcademyPortal = lazyPanel<ComponentProps<typeof PortalChunk>>(PortalChunk)
 const AcademySeoManager = lazyPanel<ComponentProps<typeof SeoManagerChunk>>(SeoManagerChunk)
 const AcademyAdminLifecycle = lazyPanel<ComponentProps<typeof AdminLifecycleChunk>>(AdminLifecycleChunk)
 const AcademyUsers = lazyPanel<ComponentProps<typeof UsersChunk>>(UsersChunk)
 const AcademyPosts = lazyPanel<ComponentProps<typeof PostsChunk>>(PostsChunk)
+const AcademyPractice = lazyPanel<ComponentProps<typeof PracticeChunk>>(PracticeChunk)
+const AcademyPracticeReport = lazyPanel<ComponentProps<typeof PracticeReportChunk>>(PracticeReportChunk)
 
 import type { Locale } from './types'
 import { C } from './copy'
 import { subjects, blankCourse, blankTeacher } from './constants'
+import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
 type AcademyTheme = 'light' | 'dark'
 type AcademyDialog = { type: 'login' } | { type: 'booking'; teacherId: string; courseId?: string }
 type AcademyPage =
@@ -53,6 +58,7 @@ type AcademyPage =
   | 'courses'
   | 'teachers'
   | 'posts'
+  | 'practice'
   | 'postDetail'
   | 'courseDetail'
   | 'teacherDetail'
@@ -65,6 +71,7 @@ type AcademyPage =
 
 const ACADEMY_PATHS: Record<AcademyPage, string> = {
   posts: '/academy/posts',
+  practice: '/academy/practice',
   postDetail: '/academy/posts/',
   home: '/academy',
   path: '/academy/path',
@@ -79,7 +86,13 @@ const ACADEMY_PATHS: Record<AcademyPage, string> = {
   resources: '/academy/resources',
   contact: '/academy/contact'
 }
+const MARKETPLACE_PAGES: ReadonlySet<AcademyPage> = new Set(['courses', 'teachers', 'courseDetail', 'teacherDetail', 'pricing', 'resources'])
+/** While the catalogue is hidden, its routes open the Academy home instead (data and admin tools are kept). */
 function academyPageFromPath(pathname: string): AcademyPage {
+  const page = academyPageFromPathRaw(pathname)
+  return !ACADEMY_MARKETPLACE_VISIBLE && MARKETPLACE_PAGES.has(page) ? 'home' : page
+}
+function academyPageFromPathRaw(pathname: string): AcademyPage {
   if (/^\/academy\/posts\/[^/]+\/?$/.test(pathname)) return 'postDetail'
   if (pathname === '/academy/levels') return 'courses'
   if (/^\/academy\/courses\/[^/]+\/?$/.test(pathname)) return 'courseDetail'
@@ -183,7 +196,9 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [personalMode, setPersonalMode] = useState<'full' | 'courses' | 'profile'>('full')
   useEffect(() => {
-    if (window.location.pathname === '/academy/levels') navigateProduct('/academy/courses', { replace: true })
+    const raw = academyPageFromPathRaw(window.location.pathname)
+    if (!ACADEMY_MARKETPLACE_VISIBLE && MARKETPLACE_PAGES.has(raw)) navigateProduct('/academy', { replace: true })
+    else if (window.location.pathname === '/academy/levels') navigateProduct('/academy/courses', { replace: true })
   }, [])
   const [page, setPage] = useState<AcademyPage>(() => academyPageFromPath(window.location.pathname))
   const [compact, setCompact] = useState(false),
@@ -323,6 +338,8 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
   }, [])
   const t = C[locale],
     dir = locale === 'fa' ? 'rtl' : 'ltr'
+  const postsLabel = { fa: 'مطالب آموزشی', en: 'Learning articles', sv: 'Lärartiklar', de: 'Lernartikel' }[locale]
+  const practiceLabel = { fa: 'تمرین امروز', en: "Today's practice", sv: 'Dagens övning', de: 'Heutige Übung' }[locale]
   const actionPoint = useRef<{ x: number; y: number } | null>(null)
   const successNotice =
     !!notice &&
@@ -351,7 +368,9 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
         clearPending()
       setSettingsOpen(Boolean(window.history.state?.academySettings))
       setPersonalMode(
-        ['courses', 'profile'].includes(window.history.state?.academyPersonalMode)
+        (ACADEMY_MARKETPLACE_VISIBLE ? ['courses', 'profile'] : ['profile']).includes(
+          window.history.state?.academyPersonalMode
+        )
           ? window.history.state.academyPersonalMode
           : 'full'
       )
@@ -840,8 +859,13 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
           ref={navRef}
         >
           <button onClick={() => go('home')}>{t.home}</button>
-          <button onClick={() => go('courses')}>{t.courses}</button>
-          <button onClick={() => go('teachers')}>{t.teachers}</button>
+          <button onClick={() => go('practice')}>{practiceLabel}</button>
+          {ACADEMY_MARKETPLACE_VISIBLE && (
+            <>
+              <button onClick={() => go('courses')}>{t.courses}</button>
+              <button onClick={() => go('teachers')}>{t.teachers}</button>
+            </>
+          )}
           <details onToggle={onMenuToggle}>
             <summary>{t.learn}</summary>
             <div className="academy-menu">
@@ -861,19 +885,21 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <summary>{t.mine}</summary>
             <div className="academy-menu">
               <button onClick={() => go('personal')}>{t.personal}</button>
-              <button
-                onClick={() => {
-                  go('personal')
-                  setPersonalMode('courses')
-                  window.history.replaceState(
-                    { ...window.history.state, academyPersonalMode: 'courses' },
-                    '',
-                    window.location.href
-                  )
-                }}
-              >
-                {{ fa: 'دوره‌های من', en: 'My courses', sv: 'Mina kurser', de: 'Meine Kurse' }[locale]}
-              </button>
+              {ACADEMY_MARKETPLACE_VISIBLE && (
+                <button
+                  onClick={() => {
+                    go('personal')
+                    setPersonalMode('courses')
+                    window.history.replaceState(
+                      { ...window.history.state, academyPersonalMode: 'courses' },
+                      '',
+                      window.location.href
+                    )
+                  }}
+                >
+                  {{ fa: 'دوره‌های من', en: 'My courses', sv: 'Mina kurser', de: 'Meine Kurse' }[locale]}
+                </button>
+              )}
               <button
                 onClick={() => {
                   go('personal')
@@ -913,8 +939,8 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <summary>{t.about}</summary>
             <div className="academy-menu">
               <button onClick={() => go('about')}>{t.how}</button>
-              <button onClick={() => go('pricing')}>{t.pricing}</button>
-              <button onClick={() => go('resources')}>{t.resources}</button>
+              {ACADEMY_MARKETPLACE_VISIBLE && <button onClick={() => go('pricing')}>{t.pricing}</button>}
+              {ACADEMY_MARKETPLACE_VISIBLE && <button onClick={() => go('resources')}>{t.resources}</button>}
               <button onClick={() => go('contact')}>{t.contact}</button>
             </div>
           </details>
@@ -959,27 +985,54 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             </svg>
             <span>{t.home}</span>
           </button>
-          <button
-            type="button"
-            aria-current={page === 'courses' ? 'page' : undefined}
-            onClick={() => go('courses')}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1m0-14c2-2 5-2 9-1v14c-4-1-7-1-9 1m0-14v14" />
-            </svg>
-            <span>{t.courses}</span>
-          </button>
-          <button
-            type="button"
-            aria-current={page === 'teachers' ? 'page' : undefined}
-            onClick={() => go('teachers')}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c0-5 3-7 8-7s8 2 8 7" />
-            </svg>
-            <span>{t.teachers}</span>
-          </button>
+          {ACADEMY_MARKETPLACE_VISIBLE ? (
+            <>
+              <button
+                type="button"
+                aria-current={page === 'courses' ? 'page' : undefined}
+                onClick={() => go('courses')}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1m0-14c2-2 5-2 9-1v14c-4-1-7-1-9 1m0-14v14" />
+                </svg>
+                <span>{t.courses}</span>
+              </button>
+              <button
+                type="button"
+                aria-current={page === 'teachers' ? 'page' : undefined}
+                onClick={() => go('teachers')}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="8" r="4" />
+                  <path d="M4 21c0-5 3-7 8-7s8 2 8 7" />
+                </svg>
+                <span>{t.teachers}</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                aria-current={page === 'path' ? 'page' : undefined}
+                onClick={() => go('path')}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+                </svg>
+                <span>{t.path}</span>
+              </button>
+              <button
+                type="button"
+                aria-current={page === 'posts' || page === 'postDetail' ? 'page' : undefined}
+                onClick={() => go('posts')}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1m0-14c2-2 5-2 9-1v14c-4-1-7-1-9 1m0-14v14" />
+                </svg>
+                <span>{postsLabel}</span>
+              </button>
+            </>
+          )}
           <button type="button" onClick={() => openDialog({ type: 'login' })}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M10 17l5-5-5-5M15 12H3M14 4h6v16h-6" />
@@ -1010,26 +1063,39 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             </svg>
             <span>{t.home}</span>
           </button>
-          <button
-            type="button"
-            aria-current={page === 'personal' && personalMode === 'courses' ? 'page' : undefined}
-            onClick={() => {
-              go('personal')
-              setPersonalMode('courses')
-              window.history.replaceState(
-                { ...window.history.state, academyPersonalMode: 'courses' },
-                '',
-                window.location.href
-              )
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1m0-14c2-2 5-2 9-1v14c-4-1-7-1-9 1m0-14v14" />
-            </svg>
-            <span>
-              {{ fa: 'دوره‌های من', en: 'My courses', sv: 'Mina kurser', de: 'Meine Kurse' }[locale]}
-            </span>
-          </button>
+          {ACADEMY_MARKETPLACE_VISIBLE ? (
+            <button
+              type="button"
+              aria-current={page === 'personal' && personalMode === 'courses' ? 'page' : undefined}
+              onClick={() => {
+                go('personal')
+                setPersonalMode('courses')
+                window.history.replaceState(
+                  { ...window.history.state, academyPersonalMode: 'courses' },
+                  '',
+                  window.location.href
+                )
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 6c-2-2-5-2-9-1v14c4-1 7-1 9 1m0-14c2-2 5-2 9-1v14c-4-1-7-1-9 1m0-14v14" />
+              </svg>
+              <span>
+                {{ fa: 'دوره‌های من', en: 'My courses', sv: 'Mina kurser', de: 'Meine Kurse' }[locale]}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-current={page === 'practice' ? 'page' : undefined}
+              onClick={() => go('practice')}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
+              </svg>
+              <span>{practiceLabel}</span>
+            </button>
+          )}
           <button
             type="button"
             aria-current={page === 'personal' && personalMode === 'full' ? 'page' : undefined}
@@ -1189,7 +1255,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 <option value="fa">فارسی</option>
               </select>
             </section>
-            {userId && (
+            {userId && ACADEMY_MARKETPLACE_VISIBLE && (
               <section className="academy-section">
                 <AcademyPortal
                   locale={locale}
@@ -1210,261 +1276,299 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 />
               </section>
             )}
-            <section className="academy-hero" id="academy-home">
-              <div>
-                <p className="academy-kicker">{t.heroK}</p>
-                <h1>{t.heroT}</h1>
-                <p>{t.heroB}</p>
-                <div className="academy-actions">
-                  <button className="academy-primary" onClick={() => go('teachers')}>
+            {ACADEMY_MARKETPLACE_VISIBLE ? (
+              <>
+              <section className="academy-hero" id="academy-home">
+                <div>
+                  <p className="academy-kicker">{t.heroK}</p>
+                  <h1>{t.heroT}</h1>
+                  <p>{t.heroB}</p>
+                  <div className="academy-actions">
+                    <button className="academy-primary" onClick={() => go('teachers')}>
+                      {
+                        {
+                          en: 'Find a teacher',
+                          sv: 'Hitta en lärare',
+                          fa: 'استاد پیدا کن',
+                          de: 'Lehrkraft finden'
+                        }[locale]
+                      }
+                    </button>
+                    <button onClick={() => go('courses')}>{t.browse}</button>
+                    <button onClick={() => go('path')}>{t.path}</button>
+                  </div>
+                  {[...new Set(activeTeachers.flatMap(x => x.teaching_languages))].length > 0 && (
+                    <div className="ac-filter-chips" role="group" aria-label={t.language}>
+                      {[...new Set(activeTeachers.flatMap(x => x.teaching_languages))].map(code => (
+                        <button
+                          key={code}
+                          type="button"
+                          className="ac-chip-btn"
+                          onClick={() => {
+                            setTeacherLang(code)
+                            go('teachers')
+                          }}
+                        >
+                          {languageLabel(code)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <ol className="academy-hero-card ac-steps" aria-label={t.howTitle}>
+                  {(
+                    {
+                      en: [
+                        'Choose a course',
+                        'Pick a teacher',
+                        'Book a trial lesson',
+                        'Practise the lesson words in the App'
+                      ],
+                      sv: [
+                        'Välj en kurs',
+                        'Välj en lärare',
+                        'Boka en provlektion',
+                        'Öva lektionens ord i appen'
+                      ],
+                      de: [
+                        'Kurs wählen',
+                        'Lehrkraft wählen',
+                        'Probestunde buchen',
+                        'Stundenwörter in der App üben'
+                      ],
+                      fa: [
+                        'دوره را انتخاب کنید',
+                        'استاد را انتخاب کنید',
+                        'کلاس آزمایشی رزرو کنید',
+                        'کلمه‌های کلاس را در اپ مرور کنید'
+                      ]
+                    } as Record<Locale, string[]>
+                  )[locale].map(step => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+              </section>
+              <section className="academy-section academy-discover" aria-labelledby="academy-discover-title">
+                <div className="academy-section-head academy-discover-head">
+                  <div>
+                    <p>{t.learn}</p>
+                    <h2 id="academy-discover-title">{t.available}</h2>
+                  </div>
+                  <button type="button" onClick={() => go('courses')}>
+                    {t.browse}
+                  </button>
+                </div>
+                {loading ? (
+                  <p>{t.loading}</p>
+                ) : courses.filter(course => course.status === 'active').length === 0 ? (
+                  <div className="academy-empty">
                     {
                       {
-                        en: 'Find a teacher',
-                        sv: 'Hitta en lärare',
-                        fa: 'استاد پیدا کن',
-                        de: 'Lehrkraft finden'
+                        fa: 'هنوز دوره‌ای منتشر نشده است.',
+                        en: 'No courses are published yet.',
+                        sv: 'Inga kurser är publicerade ännu.',
+                        de: 'Noch sind keine Kurse veröffentlicht.'
                       }[locale]
                     }
-                  </button>
-                  <button onClick={() => go('courses')}>{t.browse}</button>
-                  <button onClick={() => go('path')}>{t.path}</button>
-                </div>
-                {[...new Set(activeTeachers.flatMap(x => x.teaching_languages))].length > 0 && (
-                  <div className="ac-filter-chips" role="group" aria-label={t.language}>
-                    {[...new Set(activeTeachers.flatMap(x => x.teaching_languages))].map(code => (
-                      <button
-                        key={code}
-                        type="button"
-                        className="ac-chip-btn"
-                        onClick={() => {
-                          setTeacherLang(code)
-                          go('teachers')
-                        }}
-                      >
-                        {languageLabel(code)}
-                      </button>
-                    ))}
+                  </div>
+                ) : (
+                  <div className="academy-grid">
+                    {courses
+                      .filter(course => course.status === 'active')
+                      .slice(0, 3)
+                      .map(course => (
+                        <AcademyCourseCard
+                          key={course.id}
+                          locale={locale}
+                          course={courseCardData(course)}
+                          compact
+                          onOpen={() => navigateProduct('/academy/courses/' + course.id)}
+                        />
+                      ))}
                   </div>
                 )}
-              </div>
-              <ol className="academy-hero-card ac-steps" aria-label={t.howTitle}>
-                {(
-                  {
-                    en: [
-                      'Choose a course',
-                      'Pick a teacher',
-                      'Book a trial lesson',
-                      'Practise the lesson words in the App'
-                    ],
-                    sv: [
-                      'Välj en kurs',
-                      'Välj en lärare',
-                      'Boka en provlektion',
-                      'Öva lektionens ord i appen'
-                    ],
-                    de: [
-                      'Kurs wählen',
-                      'Lehrkraft wählen',
-                      'Probestunde buchen',
-                      'Stundenwörter in der App üben'
-                    ],
-                    fa: [
-                      'دوره را انتخاب کنید',
-                      'استاد را انتخاب کنید',
-                      'کلاس آزمایشی رزرو کنید',
-                      'کلمه‌های کلاس را در اپ مرور کنید'
-                    ]
-                  } as Record<Locale, string[]>
-                )[locale].map(step => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-            </section>
-            <section className="academy-section academy-discover" aria-labelledby="academy-discover-title">
-              <div className="academy-section-head academy-discover-head">
-                <div>
-                  <p>{t.learn}</p>
-                  <h2 id="academy-discover-title">{t.available}</h2>
+              </section>
+              <section className="academy-section academy-discover" aria-labelledby="academy-teachers-title">
+                <div className="academy-section-head academy-discover-head">
+                  <div>
+                    <p>{t.teachers}</p>
+                    <h2 id="academy-teachers-title">{t.directory}</h2>
+                  </div>
+                  <button type="button" onClick={() => go('teachers')}>
+                    {t.teachers}
+                  </button>
                 </div>
-                <button type="button" onClick={() => go('courses')}>
-                  {t.browse}
-                </button>
-              </div>
-              {loading ? (
-                <p>{t.loading}</p>
-              ) : courses.filter(course => course.status === 'active').length === 0 ? (
-                <div className="academy-empty">
-                  {
-                    {
-                      fa: 'هنوز دوره‌ای منتشر نشده است.',
-                      en: 'No courses are published yet.',
-                      sv: 'Inga kurser är publicerade ännu.',
-                      de: 'Noch sind keine Kurse veröffentlicht.'
-                    }[locale]
-                  }
+                {loading ? (
+                  <p>{t.loading}</p>
+                ) : teachers.filter(teacher => teacher.status === 'active').length === 0 ? (
+                  <div className="academy-empty">
+                    {t.noneTeachers}
+                    {isAdmin && (
+                      <p>
+                        {workspaceLabel(
+                          locale,
+                          'مدیر: مدرس را در استودیوی مدیریت اضافه و فعال کنید.',
+                          'Admin: add and publish teachers in Admin Studio.'
+                        )}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="ac-teacher-grid">
+                    {teachers
+                      .filter(teacher => teacher.status === 'active')
+                      .slice(0, 3)
+                      .map(teacher => {
+                        const own = teacherCourses
+                          .filter(tc => tc.teacher_id === teacher.id)
+                          .map(tc => courses.find(course => course.id === tc.course_id))
+                          .filter((c): c is Course => Boolean(c))
+                        const prices = own
+                          .map(c => c.price_sek)
+                          .filter((p): p is number => typeof p === 'number')
+                        return (
+                          <AcademyTeacherCard
+                            key={teacher.id}
+                            locale={locale}
+                            teacher={{
+                              id: teacher.id,
+                              name: localizedName(teacher, locale),
+                              photoUrl: teacher.photo_url,
+                              intro: text(teacher.intro_i18n),
+                              languages: teacher.teaching_languages.map(languageLabel),
+                              levels: teacher.levels,
+                              fromPrice: prices.length ? Math.min(...prices) : null,
+                              courseCount: own.length
+                            }}
+                            onOpen={() => navigateProduct('/academy/teachers/' + teacher.id)}
+                            onTrial={() => openDialog({ type: 'booking', teacherId: teacher.id })}
+                          />
+                        )
+                      })}
+                  </div>
+                )}
+              </section>
+              <section className="academy-section academy-feature-overview">
+                <div className="academy-section-head">
+                  <h2>
+                    {locale === 'fa'
+                      ? 'درس با استاد، تمرین با اپ'
+                      : locale === 'sv'
+                        ? 'Lektioner med lärare, övning i appen'
+                        : locale === 'de'
+                          ? 'Mit Lehrkraft lernen, in der App üben'
+                          : 'Lessons with a teacher. Practice with the App.'}
+                  </h2>
+                  <span>
+                    {workspaceLabel(
+                      locale,
+                      'یک حساب؛ کلاس و تمرین در کنار هم.',
+                      'One account connects your classroom and independent practice.'
+                    )}
+                  </span>
                 </div>
-              ) : (
                 <div className="academy-grid">
-                  {courses
-                    .filter(course => course.status === 'active')
-                    .slice(0, 3)
-                    .map(course => (
-                      <AcademyCourseCard
-                        key={course.id}
-                        locale={locale}
-                        course={courseCardData(course)}
-                        compact
-                        onOpen={() => navigateProduct('/academy/courses/' + course.id)}
-                      />
-                    ))}
-                </div>
-              )}
-            </section>
-            <section className="academy-section academy-discover" aria-labelledby="academy-teachers-title">
-              <div className="academy-section-head academy-discover-head">
-                <div>
-                  <p>{t.teachers}</p>
-                  <h2 id="academy-teachers-title">{t.directory}</h2>
-                </div>
-                <button type="button" onClick={() => go('teachers')}>
-                  {t.teachers}
-                </button>
-              </div>
-              {loading ? (
-                <p>{t.loading}</p>
-              ) : teachers.filter(teacher => teacher.status === 'active').length === 0 ? (
-                <div className="academy-empty">
-                  {t.noneTeachers}
-                  {isAdmin && (
-                    <p>
-                      {workspaceLabel(
-                        locale,
-                        'مدیر: مدرس را در استودیوی مدیریت اضافه و فعال کنید.',
-                        'Admin: add and publish teachers in Admin Studio.'
-                      )}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="ac-teacher-grid">
-                  {teachers
-                    .filter(teacher => teacher.status === 'active')
-                    .slice(0, 3)
-                    .map(teacher => {
-                      const own = teacherCourses
-                        .filter(tc => tc.teacher_id === teacher.id)
-                        .map(tc => courses.find(course => course.id === tc.course_id))
-                        .filter((c): c is Course => Boolean(c))
-                      const prices = own
-                        .map(c => c.price_sek)
-                        .filter((p): p is number => typeof p === 'number')
-                      return (
-                        <AcademyTeacherCard
-                          key={teacher.id}
-                          locale={locale}
-                          teacher={{
-                            id: teacher.id,
-                            name: localizedName(teacher, locale),
-                            photoUrl: teacher.photo_url,
-                            intro: text(teacher.intro_i18n),
-                            languages: teacher.teaching_languages.map(languageLabel),
-                            levels: teacher.levels,
-                            fromPrice: prices.length ? Math.min(...prices) : null,
-                            courseCount: own.length
-                          }}
-                          onOpen={() => navigateProduct('/academy/teachers/' + teacher.id)}
-                          onTrial={() => openDialog({ type: 'booking', teacherId: teacher.id })}
-                        />
-                      )
-                    })}
-                </div>
-              )}
-            </section>
-            <section className="academy-section academy-feature-overview">
-              <div className="academy-section-head">
-                <h2>
-                  {locale === 'fa'
-                    ? 'درس با استاد، تمرین با اپ'
+                  {(locale === 'fa'
+                    ? [
+                        ['کلاس و برنامه', 'دوره، استاد و زمان مناسب را انتخاب کن.'],
+                        ['فضای یادگیری', 'هدف، پیشرفت، جلسه‌ها و جمع‌بندی استاد را کنار هم ببین.'],
+                        ['تکلیف و بازخورد', 'تکلیف بگیر، پاسخ بده و بازخورد استاد را بخوان.'],
+                        ['یادداشت و پیام', 'یادداشت خصوصی یا مشترک و پیام داخل کلاس داشته باش.'],
+                        [
+                          'تمرین با اپ',
+                          'لغت، گرامر و مرور را در اپ ادامه بده؛ فقط مطالب انتخابی‌ات را به اشتراک بگذار.'
+                        ],
+                        ['نتایج و تاریخچه', 'نتیجه‌های ثبت‌شدهٔ آزمون و سابقهٔ یادگیری را مرور کن.']
+                      ]
                     : locale === 'sv'
-                      ? 'Lektioner med lärare, övning i appen'
+                      ? [
+                          ['Kurser och schema', 'Välj kurs, lärare och lektionstid.'],
+                          ['Din lärmiljö', 'Se mål, framsteg och sammanfattningar.'],
+                          ['Läxor och feedback', 'Lämna in uppgifter och få återkoppling.'],
+                          ['Anteckningar och meddelanden', 'Skriv privata eller delade anteckningar.'],
+                          ['Öva i appen', 'Träna ord, grammatik och repetition.'],
+                          ['Resultat och historik', 'Se provresultat och tidigare lektioner.']
+                        ]
                       : locale === 'de'
-                        ? 'Mit Lehrkraft lernen, in der App üben'
-                        : 'Lessons with a teacher. Practice with the App.'}
-                </h2>
-                <span>
+                        ? [
+                            ['Kurse und Termine', 'Wählen Sie Kurs, Lehrkraft und Termin.'],
+                            ['Ihr Lernraum', 'Ziele, Fortschritt und Zusammenfassungen im Blick.'],
+                            ['Aufgaben und Feedback', 'Reichen Sie Aufgaben ein und erhalten Sie Feedback.'],
+                            ['Notizen und Nachrichten', 'Verwalten Sie private und geteilte Notizen.'],
+                            ['In der App üben', 'Üben Sie Wortschatz und Grammatik.'],
+                            ['Ergebnisse und Verlauf', 'Sehen Sie Testergebnisse und frühere Stunden.']
+                          ]
+                        : [
+                            ['Courses & scheduling', 'Choose your course, teacher and lesson time.'],
+                            [
+                              'Your Learning Space',
+                              'Goals, progress, sessions and teacher summaries together.'
+                            ],
+                            ['Homework & feedback', 'Submit your work and receive personal teacher feedback.'],
+                            [
+                              'Notes & messages',
+                              'Keep private notes or share selected notes in your classroom.'
+                            ],
+                            [
+                              'Practice with the App',
+                              'Build vocabulary, organize grammar and review; share only what you choose.'
+                            ],
+                            [
+                              'Results & history',
+                              'Review teacher-recorded test results and your learning history.'
+                            ]
+                          ]
+                  ).map(([title, body]) => (
+                    <article className="academy-card" key={title}>
+                      <h3>{title}</h3>
+                      <p>{body}</p>
+                    </article>
+                  ))}
+                </div>
+                <p className="academy-help">
                   {workspaceLabel(
                     locale,
-                    'یک حساب؛ کلاس و تمرین در کنار هم.',
-                    'One account connects your classroom and independent practice.'
+                    'جلسه‌ها آنلاین و با لینک استاد برگزار می‌شوند.',
+                    'Lessons take place online through your teacher’s meeting link.'
                   )}
-                </span>
-              </div>
-              <div className="academy-grid">
-                {(locale === 'fa'
-                  ? [
-                      ['کلاس و برنامه', 'دوره، استاد و زمان مناسب را انتخاب کن.'],
-                      ['فضای یادگیری', 'هدف، پیشرفت، جلسه‌ها و جمع‌بندی استاد را کنار هم ببین.'],
-                      ['تکلیف و بازخورد', 'تکلیف بگیر، پاسخ بده و بازخورد استاد را بخوان.'],
-                      ['یادداشت و پیام', 'یادداشت خصوصی یا مشترک و پیام داخل کلاس داشته باش.'],
-                      [
-                        'تمرین با اپ',
-                        'لغت، گرامر و مرور را در اپ ادامه بده؛ فقط مطالب انتخابی‌ات را به اشتراک بگذار.'
-                      ],
-                      ['نتایج و تاریخچه', 'نتیجه‌های ثبت‌شدهٔ آزمون و سابقهٔ یادگیری را مرور کن.']
-                    ]
-                  : locale === 'sv'
-                    ? [
-                        ['Kurser och schema', 'Välj kurs, lärare och lektionstid.'],
-                        ['Din lärmiljö', 'Se mål, framsteg och sammanfattningar.'],
-                        ['Läxor och feedback', 'Lämna in uppgifter och få återkoppling.'],
-                        ['Anteckningar och meddelanden', 'Skriv privata eller delade anteckningar.'],
-                        ['Öva i appen', 'Träna ord, grammatik och repetition.'],
-                        ['Resultat och historik', 'Se provresultat och tidigare lektioner.']
-                      ]
-                    : locale === 'de'
-                      ? [
-                          ['Kurse und Termine', 'Wählen Sie Kurs, Lehrkraft und Termin.'],
-                          ['Ihr Lernraum', 'Ziele, Fortschritt und Zusammenfassungen im Blick.'],
-                          ['Aufgaben und Feedback', 'Reichen Sie Aufgaben ein und erhalten Sie Feedback.'],
-                          ['Notizen und Nachrichten', 'Verwalten Sie private und geteilte Notizen.'],
-                          ['In der App üben', 'Üben Sie Wortschatz und Grammatik.'],
-                          ['Ergebnisse und Verlauf', 'Sehen Sie Testergebnisse und frühere Stunden.']
-                        ]
-                      : [
-                          ['Courses & scheduling', 'Choose your course, teacher and lesson time.'],
-                          [
-                            'Your Learning Space',
-                            'Goals, progress, sessions and teacher summaries together.'
-                          ],
-                          ['Homework & feedback', 'Submit your work and receive personal teacher feedback.'],
-                          [
-                            'Notes & messages',
-                            'Keep private notes or share selected notes in your classroom.'
-                          ],
-                          [
-                            'Practice with the App',
-                            'Build vocabulary, organize grammar and review; share only what you choose.'
-                          ],
-                          [
-                            'Results & history',
-                            'Review teacher-recorded test results and your learning history.'
-                          ]
-                        ]
-                ).map(([title, body]) => (
-                  <article className="academy-card" key={title}>
-                    <h3>{title}</h3>
-                    <p>{body}</p>
-                  </article>
-                ))}
-              </div>
-              <p className="academy-help">
-                {workspaceLabel(
-                  locale,
-                  'جلسه‌ها آنلاین و با لینک استاد برگزار می‌شوند.',
-                  'Lessons take place online through your teacher’s meeting link.'
-                )}
-              </p>
-            </section>
+                </p>
+              </section>
+              </>
+            ) : (
+              <section className="academy-hero" id="academy-home">
+                <div>
+                  <p className="academy-kicker">Lingo3 Academy</p>
+                  <h1>
+                    {
+                      {
+                        en: 'Find your level and practise a little every day.',
+                        sv: 'Hitta din nivå och öva lite varje dag.',
+                        de: 'Finde dein Niveau und übe jeden Tag ein bisschen.',
+                        fa: 'سطحت را پیدا کن و هر روز کمی تمرین کن.'
+                      }[locale]
+                    }
+                  </h1>
+                  <p>
+                    {
+                      {
+                        en: 'Take the level check, read learning articles and keep practising your own words in the App.',
+                        sv: 'Gör nivåtestet, läs lärartiklar och fortsätt öva dina egna ord i appen.',
+                        de: 'Mach den Einstufungstest, lies Lernartikel und übe deine eigenen Wörter in der App.',
+                        fa: 'آزمون تعیین سطح بده، مطالب آموزشی بخوان و تمرین لغت‌های خودت را در اپ ادامه بده.'
+                      }[locale]
+                    }
+                  </p>
+                  <div className="academy-actions">
+                    <button className="academy-primary" onClick={() => go('practice')}>
+                      {practiceLabel}
+                    </button>
+                    <button onClick={() => go('path')}>{t.path}</button>
+                    <button onClick={() => go('posts')}>{postsLabel}</button>
+                    <button onClick={() => navigateProduct('/', { directApp: true })}>{t.app}</button>
+                  </div>
+                </div>
+              </section>
+            )}
           </>
         )}
         {page === 'path' && (
@@ -1508,13 +1612,17 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                   setSubject(lang)
                   setLevel(found)
                 }}
-                onCourses={() => go('courses')}
-                onTeachers={lang => {
-                  setTeacherLang(lang)
-                  go('teachers')
-                }}
+                onCourses={ACADEMY_MARKETPLACE_VISIBLE ? () => go('courses') : undefined}
+                onTeachers={
+                  ACADEMY_MARKETPLACE_VISIBLE
+                    ? lang => {
+                        setTeacherLang(lang)
+                        go('teachers')
+                      }
+                    : undefined
+                }
               />
-              {recommendation && (
+              {ACADEMY_MARKETPLACE_VISIBLE && recommendation && (
                 <article className="academy-recommend">
                   <div>
                     <span className="academy-badge">{t.recommended}</span>
@@ -1528,6 +1636,14 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               )}
             </section>
           </>
+        )}
+        {page === 'practice' && (
+          <AcademyPractice
+            key={String(userId)}
+            locale={locale}
+            userId={userId}
+            onLogin={() => openDialog({ type: 'login' })}
+          />
         )}
         {(page === 'posts' || page === 'postDetail') && (
           <AcademyPosts
@@ -1765,8 +1881,12 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                   path="/academy/about"
                 />
                 <div className="academy-card-actions">
-                  <button onClick={() => go('courses')}>{t.courses}</button>
-                  <button onClick={() => go('teachers')}>{t.teachers}</button>
+                  {ACADEMY_MARKETPLACE_VISIBLE && (
+                    <>
+                      <button onClick={() => go('courses')}>{t.courses}</button>
+                      <button onClick={() => go('teachers')}>{t.teachers}</button>
+                    </>
+                  )}
                   <button onClick={() => go('posts')}>
                     {locale === 'fa'
                       ? 'مطالب آموزشی'
@@ -1778,7 +1898,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                   </button>
                 </div>
               </div>
-              <div className="academy-steps">
+              <div className="academy-steps" hidden={!ACADEMY_MARKETPLACE_VISIBLE}>
                 {[
                   [t.choose, t.chooseB],
                   [t.book, t.bookB],
@@ -1838,15 +1958,20 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                   <h3>{{ fa: 'پروفایل', en: 'Profile', sv: 'Profil', de: 'Profil' }[locale]}</h3>
                   <p>{displayName || email}</p>
                   <p>{email}</p>
-                  <button type="button" onClick={() => setPersonalMode('full')}>
-                    {t.personal}
-                  </button>
+                  {ACADEMY_MARKETPLACE_VISIBLE && (
+                    <button type="button" onClick={() => setPersonalMode('full')}>
+                      {t.personal}
+                    </button>
+                  )}
                   <button type="button" onClick={() => void supabase().auth.signOut()}>
                     {t.logout}
                   </button>
                 </section>
               )}
-              {isAdmin && personalMode === 'full' && (
+              {userId && !ACADEMY_MARKETPLACE_VISIBLE && (
+                <AcademyPracticeReport key={userId} locale={locale} userId={userId} onOpen={() => go('practice')} />
+              )}
+              {ACADEMY_MARKETPLACE_VISIBLE && isAdmin && personalMode === 'full' && (
                 <div className="academy-card-actions academy-space-switch" role="group" aria-label={t.mine}>
                   <button
                     type="button"
@@ -1874,7 +1999,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                     {t.login}
                   </button>
                 </div>
-              ) : personalMode === 'profile' ? null : (
+              ) : personalMode === 'profile' || !ACADEMY_MARKETPLACE_VISIBLE ? null : (
                 <AcademyPortal
                   key={userId + focusSpace + spaceView + String(isAdmin) + personalMode}
                   presentation={personalMode === 'courses' ? 'courses' : 'full'}
@@ -3051,9 +3176,11 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                   <button type="button" className="academy-primary" onClick={() => go('personal')}>
                     {t.personal}
                   </button>
-                  <button type="button" onClick={() => go('courses')}>
-                    {t.courses}
-                  </button>
+                  {ACADEMY_MARKETPLACE_VISIBLE && (
+                    <button type="button" onClick={() => go('courses')}>
+                      {t.courses}
+                    </button>
+                  )}
                 </div>
               </div>
             </section>

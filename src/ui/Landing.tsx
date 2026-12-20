@@ -3,6 +3,7 @@ import { SEEN_KEY } from './landingSeen'
 import { INVITE_WELCOME, fillInvite } from '../lib/invite'
 import { navigateProduct } from '../lib/productNavigation'
 import { useAcademyPreferences } from '../academy/preferences'
+import { ACADEMY_MARKETPLACE_VISIBLE } from '../academy/visibility'
 
 const copy = {
   en: {
@@ -56,6 +57,29 @@ const copy = {
   }
 }
 type Locale = keyof typeof copy
+// While courses and teachers are hidden (D-12) the Academy card and intro describe what Academy offers now.
+const practiceCopy: Record<Locale, { intro: string; academy: string; academyBody: string }> = {
+  en: {
+    intro: 'Personal practice and a guided path, together in Lingo3.',
+    academy: 'Find your level',
+    academyBody: 'Take the level check and read learning articles that fit where you are.'
+  },
+  fa: {
+    intro: 'تمرین شخصی و مسیر یادگیری، در کنار هم در لینگو۳.',
+    academy: 'سطحت را پیدا کن',
+    academyBody: 'آزمون تعیین سطح بده و مطالب آموزشی متناسب با سطحت را بخوان.'
+  },
+  sv: {
+    intro: 'Egen träning och en tydlig väg framåt, tillsammans i Lingo3.',
+    academy: 'Hitta din nivå',
+    academyBody: 'Gör nivåtestet och läs lärartiklar som passar din nivå.'
+  },
+  de: {
+    intro: 'Selbstständig üben mit einem klaren Lernweg — gemeinsam in Lingo3.',
+    academy: 'Finde dein Niveau',
+    academyBody: 'Mach den Einstufungstest und lies Lernartikel, die zu deinem Niveau passen.'
+  }
+}
 export function Landing({
   onOpen,
   inviter = '',
@@ -66,7 +90,7 @@ export function Landing({
   userId?: string | null
 }) {
   const { locale, setLocale } = useAcademyPreferences(userId)
-  const t = copy[locale]
+  const t = ACADEMY_MARKETPLACE_VISIBLE ? copy[locale] : { ...copy[locale], ...practiceCopy[locale] }
   useEffect(() => {
     document.title = inviter ? fillInvite(INVITE_WELCOME, { name: inviter }) : 'Lingo3 — App & Academy'
   }, [inviter])

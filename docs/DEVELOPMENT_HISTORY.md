@@ -1,3 +1,19 @@
+## 2026-12-18 — No course/teacher screens left; practice report in My Academy (v0.8.5)
+
+Owner: nothing about courses, teachers or earlier courses may remain visible; My Academy / Profile show the practice journal report and trend. See CHANGELOG.
+
+## 2026-12-18 — Practice modes like the owner's routine (v0.8.4)
+
+Owner compared Academy practice with their own "Språkstig" routine and asked for the missing parts except role-play: modes, follow-up sentence, teaching notes, goal and topic, light review after a break, word forms, five-sentence level check. See CHANGELOG.
+
+## 2026-12-18 — Academy daily practice (v0.8.3)
+
+Owner wanted the "swedish-coach" routine inside Academy: personal word list, practice journal, short daily test with AI correction. Built as `/academy/practice` with table `practice_items` (D-13). See CHANGELOG.
+
+## 2026-12-18 — Courses and teachers hidden from Academy (v0.8.2)
+
+Owner decision: the teacher/course marketplace is hidden from visitors and students for now; data and admin editors stay. Controlled by `ACADEMY_MARKETPLACE_VISIBLE` (D-12). Academy home now leads with the level check and learning articles. See CHANGELOG.
+
 ## 2026-12-02 — Ordberättelser (v0.8.1)
 
 New Training Center tab `/ordberattelser`: AI-written Swedish texts from the word bank, tap-a-word card in two user-chosen app languages, own flashcard deck and progress page. New table `public.ord_items` (applied to production Supabase 2026-12-02, additive) synced by `src/sync/ordSync.ts`. See CHANGELOG.
