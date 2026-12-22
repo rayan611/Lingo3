@@ -3,8 +3,8 @@
  *
  * Not part of the app. It lives in your own Google account (script.google.com), and
  * .github/workflows/backup.yml posts each night's encrypted dump to it. One deployment serves
- * every app: each gets its own folder under "App backups" (lingo3, and concordia or glowis if
- * their repositories get the same workflow).
+ * every app: each gets its own folder under "App backups" (lingo3, and concordia if
+ * its repository gets the same workflow).
  *
  * Setup, once, from a phone or a computer (README, "Backups"):
  *   1. script.google.com → New project → replace everything with this file.
