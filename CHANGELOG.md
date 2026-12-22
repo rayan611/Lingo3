@@ -1,3 +1,9 @@
+## 2026-12-22 — Control center can read the visitor numbers (v0.8.12, unreleased)
+
+**What changed:** migration `supabase/migrations/20261222130000_lingo3_hub_analytics.sql` (undo: `supabase/down/…_down.sql`) adds the `analytics` op to `hub_call` over the visitor numbers Admin Studio already keeps (`site_visit_days`, `site_visit_areas`): periods 1d, 7d, 30d, 60d, 90d, 180d, 1y, 2y, 3y, 5y. Areas show as pages; countries, languages, referrers, devices and time on page are not collected here (empty / 0, said in the answer's note). Nothing new is counted and no app code changed. `hub_call` becomes a wrapper (the old function is `hub_call_base`, every other op passes through): a later migration that changes `hub_call` must change `hub_call_base`.
+
+**Verified:** SQL on PostgreSQL 16 (re-run safe, down then up again, anon token flow: right token answers, wrong token refused, other ops pass through, bad period answered). Not verified against the real project. Owner step: run the migration in the Supabase SQL editor; no deploy needed (database only).
+
 2026-12-22 · v0.8.11 (first visit, set-up and Today, PR #85, main 13d452d) is live as dpl_hWgAxcZq9MnFW9w9AYaNSezf7cTu; lingo3.com/version.json reports 0.8.11. Rollback target dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG (v0.8.10); the extra database function is harmless to leave.
 
 ## 2026-12-22 — First visit, set-up and a Today home (v0.8.11)

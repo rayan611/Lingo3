@@ -262,3 +262,5 @@ Settings subsections observed in source: Account (Sync), Your progress, You, Lan
 Existing child URLs /words, /grammar, /read, /library, /ordberattelser and /review remain direct-linkable after grouping under Training Center. /review intentionally means Word Practice, while /recall means scheduled Recall test; these are not swapped links.
 
 Stored-form bank optimization is active in batch 010. RLS regression fixtures passed; physical signed-in browser acceptance and the optional shared-vocabulary administration UI remain pending. No new page, feature tile, deleted page or role permission was introduced. Technical route details and Back behavior are in ROUTE_INDEX.md.
+
+2026-12-22 review v0.8.12: no route change (database migration only).
