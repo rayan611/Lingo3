@@ -1,4 +1,4 @@
-import { authenticateAiRequest, enforceAiRateLimit } from '../src/server/aiSecurity.js'
+import { aiPlanRequest, authenticateAiRequest, enforceAiRateLimit } from '../src/server/aiSecurity.js'
 import { callDeepSeek, callGroq, callMistral, configuredProviders, firstAnswer, modelFor, readGroq, type ToolSpec } from '../src/server/aiFallback.js'
 import { MISTAKE_TYPES, ROADMAP } from '../src/practice/model.js'
 
@@ -11,8 +11,12 @@ import { MISTAKE_TYPES, ROADMAP } from '../src/practice/model.js'
  *   action "grade"  checks one free answer (translation, writing, answer to a text question): corrected version,
  *                   each real mistake with its type, a more natural version, and a short note.
  *
- * Same providers, key handling and fallback as /api/ord. "build" uses the story bucket (20/h), "grade" the
- * translate bucket (60/h).
+ *   action "analyze" (premium only) reads a summary of the learner's journal and returns an analysis: strengths,
+ *                   weak areas with what to practise, an estimated level and a plan for the next seven days.
+ *
+ * Same providers, key handling and fallback as /api/ord. "build" and "analyze" use the story bucket (20/h), "grade"
+ * the translate bucket (60/h). Premium learners (set by an admin; see practice_ai_plan()) get Claude first, with the
+ * model chosen in Admin Studio, and the free providers as backup.
  */
 const GEMINI_KEY = process.env.GEMINI_API_KEY
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY
@@ -54,7 +58,9 @@ export type GradeReq = {
   prompt: string; reference: string; answer: string; text: string
 }
 
-export function parsePracticeInput(raw: unknown): { ok: true; value: BuildReq | GradeReq } | { ok: false; error: string } {
+export type AnalyzeReq = { action: 'analyze'; level: string; explain: string; summary: string }
+
+export function parsePracticeInput(raw: unknown): { ok: true; value: BuildReq | GradeReq | AnalyzeReq } | { ok: false; error: string } {
   if (!isRecord(raw)) return { ok: false, error: 'Request body must be a JSON object.' }
   const level = LEVELS.has(String(raw.level)) ? String(raw.level) : null
   if (!level) return { ok: false, error: 'level must be A1, A2, B1 or B2.' }
@@ -82,7 +88,26 @@ export function parsePracticeInput(raw: unknown): { ok: true; value: BuildReq | 
     if (!answer) return { ok: false, error: 'answer is required.' }
     return { ok: true, value: { action: 'grade', level, explain, kind, prompt: str(raw.prompt, 600), reference: str(raw.reference, 600), answer, text: str(raw.text, 2500) } }
   }
-  return { ok: false, error: 'action must be build or grade.' }
+  if (raw.action === 'analyze') {
+    const summary = str(raw.summary, 6000)
+    if (!summary) return { ok: false, error: 'summary is required.' }
+    return { ok: true, value: { action: 'analyze', level, explain, summary } }
+  }
+  return { ok: false, error: 'action must be build, grade or analyze.' }
+}
+
+export function analyzePrompt(r: AnalyzeReq): string {
+  return `You are an experienced Swedish teacher reviewing one adult learner's practice journal. Target: B1. Their current level is about ${r.level}. Write everything for the learner in ${EXPLAIN[r.explain]}; Swedish examples stay in Swedish.
+Journal summary (recent sessions, recurring mistakes with counts, grammar topics and their state, word counts):
+"""${r.summary}"""
+
+Return:
+- headline: one honest sentence on where the learner stands now.
+- level: your estimate of the CEFR level (A1, A2, B1 or B2) from the evidence.
+- strengths: 2-4 specific things that are going well, each one short sentence.
+- weaknesses: the 2-4 most important weak areas, most important first. Each: area (short name), why (what the journal shows, with a Swedish example if one is in the summary), practice (one concrete exercise for it).
+- plan: exactly 7 short lines, one per day for the next week, each naming the practice mode or topic and minutes (10-30).
+Base everything on the summary; do not invent mistakes that are not in it.`
 }
 
 const topicTitle = (id: string) => ROADMAP.find((r) => r.id === id)?.title.en ?? id
@@ -161,9 +186,15 @@ const GRADE_PROPS = {
   errors: { type: 'array', items: { type: 'object', properties: { type: { type: 'string' }, wrong: { type: 'string' }, right: { type: 'string' }, why: { type: 'string' }, topic: { type: 'string' } }, required: ['type', 'right'] } },
   better: { type: 'string' }, note: { type: 'string' }, tip: { type: 'string' },
 }
+const ANALYZE_PROPS = {
+  headline: { type: 'string' }, level: { type: 'string' }, strengths: { type: 'array', items: { type: 'string' } },
+  weaknesses: { type: 'array', items: { type: 'object', properties: { area: { type: 'string' }, why: { type: 'string' }, practice: { type: 'string' } }, required: ['area'] } },
+  plan: { type: 'array', items: { type: 'string' } },
+}
 const toolOf = (name: string, props: unknown, required: string[]): ToolSpec => ({ name, description: 'Return the result.', input_schema: { type: 'object', properties: props, required } })
 const BUILD_TOOL = toolOf('write_practice', BUILD_PROPS, [])
 const GRADE_TOOL = toolOf('grade_answer', GRADE_PROPS, ['ok', 'corrected', 'errors'])
+export const ANALYZE_TOOL = toolOf('analyze_journal', ANALYZE_PROPS, ['headline', 'weaknesses', 'plan'])
 const upper = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(upper)
   if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'type' && typeof x === 'string' ? x.toUpperCase() : upper(x)]))
@@ -184,10 +215,10 @@ type NodeRequest = {
   body?: unknown
 }
 
-function json(payload: unknown, status: number): Response {
+function json(payload: unknown, status: number, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(payload), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...extra },
   })
 }
 
@@ -261,39 +292,61 @@ async function respond(req: Request): Promise<Response> {
   if (parsed.ok === false) return json({ error: parsed.error }, 400)
   const input = parsed.value
 
+  const plan = await aiPlanRequest(req)
+  if (input.action === 'analyze' && !plan.analysis) return json({ error: 'AI analysis is part of the premium plan.' }, 403)
   const build = input.action === 'build'
-  const rate = build
+  const analyze = input.action === 'analyze'
+  const rate = build || analyze
     ? await enforceAiRateLimit(req, auth.userId, 'story', 20)
     : await enforceAiRateLimit(req, auth.userId, 'translate', 60)
   if (rate.allowed === false) return json({ error: rate.message }, rate.status)
 
-  const tool = build ? BUILD_TOOL : GRADE_TOOL
-  const props = build ? BUILD_PROPS : GRADE_PROPS
-  const required = build ? [] : ['ok', 'corrected', 'errors']
-  const prompt = build ? buildPrompt(input) : gradePrompt(input)
-  const temperature = build ? 0.8 : 0.1
-  const maxTokens = build ? 7000 : 2000
+  const tool = build ? BUILD_TOOL : analyze ? ANALYZE_TOOL : GRADE_TOOL
+  const props = build ? BUILD_PROPS : analyze ? ANALYZE_PROPS : GRADE_PROPS
+  const required = build ? [] : analyze ? ['headline', 'weaknesses', 'plan'] : ['ok', 'corrected', 'errors']
+  const prompt = input.action === 'build' ? buildPrompt(input) : input.action === 'analyze' ? analyzePrompt(input) : gradePrompt(input)
+  const temperature = build ? 0.8 : analyze ? 0.3 : 0.1
+  const maxTokens = build ? 7000 : analyze ? 3000 : 2000
+  const premium = plan.tier === 'premium' && PROVIDERS.includes('anthropic')
+  const providers = premiumOrder(PROVIDERS, premium)
 
   const result = await firstAnswer(
-    PROVIDERS.map((provider) => ({
+    providers.map((provider) => ({
       provider,
       call: (signal: AbortSignal) => {
-        const model = modelFor(provider, PROVIDERS, MODEL_OVERRIDE)
+        const model = premium && provider === 'anthropic' ? plan.model : modelFor(provider, PROVIDERS, MODEL_OVERRIDE)
         if (provider === 'gemini') return callGemini(prompt, GEMINI_KEY!, signal, model, props, required, temperature)
         if (provider === 'groq') return callGroq(tool, prompt, GROQ_KEY!, signal, model, { maxTokens, temperature })
         if (provider === 'mistral') return callMistral(tool, prompt, MISTRAL_KEY!, signal, model, { maxTokens, temperature })
         if (provider === 'deepseek') return callDeepSeek(tool, prompt, DEEPSEEK_KEY!, signal, model, { maxTokens, temperature })
-        return callAnthropic(tool, prompt, ANTHROPIC_KEY!, signal, model, maxTokens, temperature)
+        return callAnthropic(tool, prompt, ANTHROPIC_KEY!, signal, model, maxTokens)
       },
       read: (data: unknown) => {
         const raw = provider === 'gemini' ? readGemini(data) : provider === 'anthropic' ? readAnthropic(tool.name)(data) : readGroq(tool.name)(data)
-        return raw && (build ? cleanBuild(raw) : cleanGrade(raw))
+        return raw && (build ? cleanBuild(raw) : analyze ? cleanAnalysis(raw) : cleanGrade(raw))
       },
     })),
     UPSTREAM_TIMEOUT_MS, 'practice.ts', 'The model took too long. Try again.',
   )
   if (result.ok === false) return json({ error: result.error }, result.status)
-  return json(result.value, 200)
+  return json(result.value, 200, { 'x-ai-plan': plan.tier })
+}
+
+/** Premium: Claude first (the chosen model), the free providers after it as backup. */
+export function premiumOrder<T extends string>(providers: readonly T[], premium: boolean): T[] {
+  if (!premium || !providers.includes('anthropic' as T)) return [...providers]
+  return ['anthropic' as T, ...providers.filter((p) => p !== 'anthropic')]
+}
+
+export function cleanAnalysis(raw: unknown) {
+  if (!isRecord(raw)) return null
+  const headline = str(raw.headline, 300)
+  const weaknesses = (Array.isArray(raw.weaknesses) ? raw.weaknesses : []).filter(isRecord)
+    .map((w) => ({ area: str(w.area, 80), why: str(w.why, 400), practice: str(w.practice, 300) }))
+    .filter((w) => w.area).slice(0, 4)
+  const plan = strings(raw.plan, 7, 200)
+  if (!headline || !plan.length) return null
+  return { headline, level: LEVELS.has(String(raw.level)) ? String(raw.level) : '', strengths: strings(raw.strengths, 4, 200), weaknesses, plan }
 }
 
 const typeOf = (v: unknown) => (TYPES.has(String(v)) ? String(v) : 'other')
@@ -342,11 +395,28 @@ export function cleanGrade(raw: unknown) {
   const score = typeof raw.score === 'number' && Number.isFinite(raw.score) ? Math.max(0, Math.min(1, raw.score)) : raw.ok ? 1 : 0
   return { ok: raw.ok, score, corrected: str(raw.corrected, 1500), errors, better: str(raw.better, 1500), note: str(raw.note, 300), tip: str(raw.tip, 400) }
 }
-function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number, temperature: number) {
+/**
+ * Request body for Claude. The 5.5 models reject a forced tool_choice and
+ * any non-default temperature, so the tool is offered with tool_choice auto
+ * and the prompt names it; low effort keeps answers fast and leaves the
+ * token budget for the tool call.
+ */
+export function anthropicBody(tool: ToolSpec, prompt: string, model: string, maxTokens: number) {
+  return {
+    model,
+    max_tokens: maxTokens + 2000,
+    output_config: { effort: 'low' },
+    tools: [tool],
+    tool_choice: { type: 'auto' },
+    messages: [{ role: 'user', content: `${prompt}\n\nAnswer only by calling the ${tool.name} tool.` }],
+  }
+}
+
+function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number) {
   return fetch(ANTHROPIC_URL, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: maxTokens, temperature, tools: [tool], tool_choice: { type: 'tool', name: tool.name }, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify(anthropicBody(tool, prompt, model, maxTokens)),
   })
 }
 

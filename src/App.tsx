@@ -723,7 +723,7 @@ function Workspace({
 
         {isTrainingArea(tab) && <TrainingCenter set={goTab} active={tab} />}
 
-        {userId&&(tab==='browse'||tab==='grammar')&&<AcademyBridge key={userId+tab} userId={userId} kind={tab==='browse'?'words':'grammar'} languages={activeTargets(settings)}/>}
+        {ACADEMY_MARKETPLACE_VISIBLE&&userId&&(tab==='browse'||tab==='grammar')&&<AcademyBridge key={userId+tab} userId={userId} kind={tab==='browse'?'words':'grammar'} languages={activeTargets(settings)}/>}
 
         {tab === 'add' && <AddWord key={addKey} settings={settings} />}
 

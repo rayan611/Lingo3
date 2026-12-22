@@ -17,7 +17,7 @@ import { useEffect } from 'react'
 const CONTACT = 'rayan.rahpou@gmail.com'
 
 /** Shown in the footer so it is obvious whether this is the current version. */
-const LAST_UPDATED = '25 October 2026'
+const LAST_UPDATED = '22 December 2026'
 
 export function Privacy({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
@@ -36,9 +36,10 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         <h2>The short version</h2>
         <p>
           Lingo3 is a personal project, not a business. It shows no adverts,
-          has no analytics, no tracking and no third-party scripts, and nothing
+          uses no tracking cookies and no third-party analytics, and nothing
           about you is sold or shared with anyone. What it stores is the
-          vocabulary you put in and what you need to schedule its review.
+          vocabulary you put in and what you need to schedule its review. It
+          counts visits anonymously, as explained below.
         </p>
       </section>
 
@@ -63,9 +64,15 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
           <li>
             <strong>Your settings</strong>, and a display name if you give one.
           </li>
+          <li>
+            <strong>Your Academy practice</strong> — your level, your practice
+            word list, the mistakes and notes in your journal, and your
+            progress.
+          </li>
         </ul>
         <p>
-          There is no location data, no contacts, no address book, no
+          Signing in uses Cloudflare Turnstile, a check that you are not a
+          robot, which loads a script from Cloudflare. There is no location data, no contacts, no address book, no
           advertising identifier, and no profile of you beyond the above.
         </p>
       </section>
@@ -82,15 +89,36 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
       </section>
 
       <section className="landing-section">
+        <h2>Counting visits</h2>
+        <p>
+          We count how many people visit the site and which part of it they
+          open. Nothing is stored on your device for this. When a page opens,
+          our database combines your IP address and browser type with a random
+          key that changes every day into a code that cannot be read back, and
+          uses it only to avoid counting you twice. The IP address, the browser
+          type and your account are not saved with the count. The key and the
+          codes are deleted with the first visit of the following day; only
+          daily totals are kept.
+        </p>
+      </section>
+
+      <section className="landing-section">
         <h2>The one thing worth knowing</h2>
         <p>
           When you add a word, that word is sent to an AI model provider —
-          currently Google (Gemini), with Groq and then Mistral as fallbacks
-          when it is busy — which
+          currently Google (Gemini), with Groq, Mistral, DeepSeek and finally
+          Anthropic (Claude) as fallbacks when it is busy — which
           returns its translations, grammatical forms and an example sentence.
           The same happens when you generate a reading text, where the words
           sent are the vocabulary the text is to be built from. Quick translate
           sends the text you type there, and it is not stored on our server.
+        </p>
+        <p>
+          Today’s practice in the Academy sends more than single words: the
+          answers and short texts you write, your level, and some of your words
+          and earlier mistakes, so the exercise fits you and can be corrected.
+          DeepSeek runs its servers in China and is asked only when the
+          providers before it have failed.
         </p>
         <p>
           Mistral is used on its free plan, and on that plan Mistral may use
@@ -100,7 +128,7 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         </p>
         <p>
           Your email address and your review history are never sent with it. The
-          provider receives the word and nothing that identifies you. Review scheduling and the cards themselves work entirely on your device.
+          provider receives the word and nothing that identifies you, unless you write it yourself. Review scheduling and the cards themselves work entirely on your device.
           Optional speech playback can use the network, as explained below.
         </p>
       </section>

@@ -662,3 +662,34 @@ export function weeklyTrend(sessions: readonly Session[], today: string, weeks =
   }
   return rows
 }
+
+/**
+ * Compact text summary of the journal for the premium AI analysis (/api/practice action "analyze"): the last 14
+ * sessions, the 12 most frequent mistakes, topic states and word counts. At most 6000 characters.
+ */
+export function journalSummary(input: {
+  sessions: readonly Session[]
+  mistakes: readonly Mistake[]
+  topics: readonly Topic[]
+  words: readonly PracticeWord[]
+  level: Level
+}): string {
+  const lines: string[] = [`Level now: ${input.level}`]
+  const sessions = [...input.sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14)
+  lines.push(`Sessions (${input.sessions.length} in total, newest first):`)
+  for (const s of sessions) {
+    const skills = SKILLS.filter(k => s.bySkill[k]?.total)
+      .map(k => `${k} ${s.bySkill[k]!.correct}/${s.bySkill[k]!.total}`)
+      .join(', ')
+    lines.push(`- ${s.date}: ${s.minutes} min, ${s.done}/${s.planned} steps${skills ? `; ${skills}` : ''}; new mistakes ${s.newMistakes}`)
+  }
+  const mistakes = [...input.mistakes].sort((a, b) => b.count - a.count).slice(0, 12)
+  lines.push('Recurring mistakes (type, count, wrong → right):')
+  for (const m of mistakes) lines.push(`- ${m.type} ×${m.count}: "${m.wrong}" → "${m.right}"${m.rule ? ` (${m.rule})` : ''}`)
+  const by = (st: Topic['status']) => input.topics.filter(t => t.status === st).map(t => t.id).join(', ') || '—'
+  lines.push(`Topics mastered: ${by('mastered')}`, `Topics practising: ${by('practising')}`)
+  const known = input.words.filter(w => w.status === 'known').length
+  const hard = [...input.words].sort((a, b) => b.errors + b.lapses - (a.errors + a.lapses)).slice(0, 10).filter(w => w.errors + w.lapses > 0)
+  lines.push(`Words: ${input.words.length} in list, ${known} known.${hard.length ? ` Hardest: ${hard.map(w => w.sv).join(', ')}` : ''}`)
+  return lines.join('\n').slice(0, 6000)
+}

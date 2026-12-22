@@ -139,6 +139,7 @@ export function ImportExport({ settings }: { settings: Settings }) {
 
       <input
         type="file"
+        aria-label="Choose a word list file to import"
         accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain"
         disabled={busy}
         onChange={(e) => {

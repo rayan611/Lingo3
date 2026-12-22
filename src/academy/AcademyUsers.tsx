@@ -12,6 +12,16 @@ type User = {
   phone: string
   username: string
   last_sign_in_at: string | null
+  ai_tier?: 'free' | 'premium'
+  ai_tier_until?: string | null
+  last_practice?: string | null
+}
+type Edit = { user_id: string; display_name: string; ai_tier: 'free' | 'premium'; ai_tier_until: string }
+const extra = {
+  en: { edit: 'Edit', name: 'Display name', plan: 'AI plan', free: 'Free', premium: 'Premium AI', until: 'Premium until (empty = no end)', save: 'Save', saved: 'Saved', addAdmin: 'Add an admin by e-mail', add: 'Make admin', added: 'Admin added', practice: 'Last practice', premiumOnly: 'Premium AI' },
+  fa: { edit: 'ویرایش', name: 'نام نمایشی', plan: 'اشتراک هوش مصنوعی', free: 'رایگان', premium: 'هوش مصنوعی ویژه', until: 'ویژه تا تاریخ (خالی = بدون پایان)', save: 'ذخیره', saved: 'ذخیره شد', addAdmin: 'افزودن ادمین با ایمیل', add: 'ادمین کن', added: 'ادمین اضافه شد', practice: 'آخرین تمرین', premiumOnly: 'کاربران ویژه' },
+  sv: { edit: 'Redigera', name: 'Visningsnamn', plan: 'AI-plan', free: 'Gratis', premium: 'Premium-AI', until: 'Premium till (tomt = inget slut)', save: 'Spara', saved: 'Sparat', addAdmin: 'Lägg till administratör via e-post', add: 'Gör till admin', added: 'Administratör tillagd', practice: 'Senaste övning', premiumOnly: 'Premium-AI' },
+  de: { edit: 'Bearbeiten', name: 'Anzeigename', plan: 'KI-Plan', free: 'Kostenlos', premium: 'Premium-KI', until: 'Premium bis (leer = unbegrenzt)', save: 'Speichern', saved: 'Gespeichert', addAdmin: 'Admin per E-Mail hinzufügen', add: 'Zum Admin machen', added: 'Admin hinzugefügt', practice: 'Letzte Übung', premiumOnly: 'Premium-KI' }
 }
 type Locale = 'en' | 'fa' | 'sv' | 'de'
 const labels = {
@@ -91,11 +101,57 @@ export function AcademyUsers({
   onCourses
 }: {
   locale: Locale
-  onTeacher: (user: User) => void
+  /** Teacher profile and course buttons; left out while courses and teachers are hidden (D-12). */
+  onTeacher?: (user: User) => void
   onAccessChanged: () => void
-  onCourses: (userId: string) => void
+  onCourses?: (userId: string) => void
 }) {
   const t = labels[locale]
+  const x = extra[locale]
+  const [edit, setEdit] = useState<Edit | null>(null),
+    [email, setEmail] = useState(''),
+    [notice, setNotice] = useState('')
+  async function saveEdit() {
+    if (!edit || busy) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const { error } = await supabase().rpc('academy_admin_update_user', {
+        p_user_id: edit.user_id,
+        p_display_name: edit.display_name,
+        p_ai_tier: edit.ai_tier,
+        p_ai_until: edit.ai_tier === 'premium' && edit.ai_tier_until ? edit.ai_tier_until : null
+      })
+      if (error) throw error
+      setEdit(null)
+      setNotice(x.saved)
+      setRevision(v => v + 1)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function addAdmin(e: React.FormEvent) {
+    e.preventDefault()
+    if (busy || !email.trim()) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const { error } = await supabase().rpc('academy_admin_add_admin', { p_email: email.trim() })
+      if (error) throw error
+      setEmail('')
+      setNotice(x.added)
+      setRevision(v => v + 1)
+      onAccessChanged()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
   const [query, setQuery] = useState(''),
     [role, setRole] = useState(''),
     [page, setPage] = useState(0)
@@ -161,6 +217,20 @@ export function AcademyUsers({
   return (
     <section className="academy-card academy-users" aria-busy={loading || busy}>
       <h3>{t.title}</h3>
+      <form className="academy-card-actions" onSubmit={addAdmin}>
+        <label>
+          {x.addAdmin}
+          <input type="email" dir="ltr" value={email} onChange={e => setEmail(e.target.value)} placeholder="name@example.com" />
+        </label>
+        <button type="submit" disabled={busy || !email.trim()}>
+          {x.add}
+        </button>
+      </form>
+      {notice && (
+        <p className="academy-inline-success" role="status">
+          {notice}
+        </p>
+      )}
       <div className="editor-two">
         <AcademyField locale={locale}>
           <label>
@@ -189,6 +259,7 @@ export function AcademyUsers({
               <option value="admin">{t.admin}</option>
               <option value="teacher">{t.teacher}</option>
               <option value="student">{t.student}</option>
+              <option value="premium">{x.premiumOnly}</option>
             </select>
           </label>
         </AcademyField>
@@ -208,19 +279,83 @@ export function AcademyUsers({
           </small>
           <br />
           <small>
-            {user.is_admin ? t.admin : ''} {user.teacher_status === 'active' ? t.teacher : ''}
+            {user.is_admin ? t.admin : ''} {user.teacher_status === 'active' ? t.teacher : ''}{' '}
+            {user.ai_tier === 'premium' ? `· ${x.premium}${user.ai_tier_until ? ' → ' + user.ai_tier_until : ''}` : ''}
           </small>
+          {user.last_practice !== undefined && (
+            <>
+              <br />
+              <small>
+                {x.practice} {user.last_practice ? new Date(user.last_practice).toLocaleDateString(locale) : '—'}
+              </small>
+            </>
+          )}
           <div className="academy-card-actions">
-            <button onClick={() => onCourses(user.user_id)}>
-              {locale === 'fa' ? 'دوره‌های کاربر' : 'User courses'}
+            <button
+              disabled={busy}
+              onClick={() =>
+                setEdit({
+                  user_id: user.user_id,
+                  display_name: user.display_name,
+                  ai_tier: user.ai_tier ?? 'free',
+                  ai_tier_until: user.ai_tier_until ?? ''
+                })
+              }
+            >
+              {x.edit}
             </button>
-            <button disabled={busy} onClick={() => onTeacher(user)}>
-              {t.profile}
-            </button>
+            {onCourses && (
+              <button onClick={() => onCourses(user.user_id)}>
+                {locale === 'fa' ? 'دوره‌های کاربر' : 'User courses'}
+              </button>
+            )}
+            {onTeacher && (
+              <button disabled={busy} onClick={() => onTeacher(user)}>
+                {t.profile}
+              </button>
+            )}
             <button disabled={busy} onClick={() => setPending(user)}>
               {user.is_admin ? t.revoke : t.grant}
             </button>
           </div>
+          {edit?.user_id === user.user_id && (
+            <form
+              className="academy-user-edit"
+              onSubmit={e => {
+                e.preventDefault()
+                void saveEdit()
+              }}
+            >
+              <label>
+                {x.name}
+                <input maxLength={80} value={edit.display_name} onChange={e => setEdit({ ...edit, display_name: e.target.value })} />
+              </label>
+              <label>
+                {x.plan}
+                <select
+                  value={edit.ai_tier}
+                  onChange={e => setEdit({ ...edit, ai_tier: e.target.value as Edit['ai_tier'] })}
+                >
+                  <option value="free">{x.free}</option>
+                  <option value="premium">{x.premium}</option>
+                </select>
+              </label>
+              {edit.ai_tier === 'premium' && (
+                <label>
+                  {x.until}
+                  <input type="date" value={edit.ai_tier_until} onChange={e => setEdit({ ...edit, ai_tier_until: e.target.value })} />
+                </label>
+              )}
+              <div className="academy-card-actions">
+                <button type="submit" className="academy-primary" disabled={busy}>
+                  {x.save}
+                </button>
+                <button type="button" onClick={() => setEdit(null)}>
+                  {t.cancel}
+                </button>
+              </div>
+            </form>
+          )}
         </article>
       ))}
       {pending && (

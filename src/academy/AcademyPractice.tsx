@@ -4,7 +4,6 @@ import { speak } from '../lib/speak'
 import {
   ASSESS_LEVELS,
   LEVELS,
-  MINUTES,
   MODES,
   PLAN,
   RULE_TYPES,
@@ -15,6 +14,7 @@ import {
   dayKey,
   daysAway,
   isDue,
+  journalSummary,
   levelFromAssess,
   lightStart,
   mergeWords,
@@ -57,9 +57,15 @@ import {
   sessionRow,
   topicRow,
   wordRow,
+  analysisRow,
+  analyzeJournal,
+  loadAiPlan,
+  loadLatestAnalysis,
   type GradeResult,
-  type Journal
+  type Journal,
+  type SavedAnalysis
 } from '../practice/store'
+import { enabledMinutes, enabledThemes, useSiteSettings } from './siteSettings'
 
 type Tab = 'today' | 'words' | 'journal' | 'progress'
 type L = Record<Locale, string>
@@ -365,6 +371,12 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
     }
   })
   const pending = useRef<Parameters<typeof saveItems>[1]>([])
+  const settings = useSiteSettings()
+  const themes = enabledThemes(settings)
+  const minuteChoices = enabledMinutes(settings)
+  useEffect(() => {
+    if (minuteChoices.length && !minuteChoices.includes(minutes)) setMinutes(minuteChoices[0])
+  }, [minuteChoices.join(','), minutes])
   const today = dayKey()
   const [reload, setReload] = useState(0)
 
@@ -437,7 +449,8 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
     setBuilding(true)
     void saveProfile(userId!, { level, minutes, levelFrom: levelFrom ?? (hasPlacement ? 'placement' : undefined) }).catch(() => undefined)
     const random = rng(userId + today + mode + String(Date.now()))
-    const chosenTheme = theme === 'surprise' ? THEMES[Math.floor(random() * THEMES.length)] : theme
+    const pool = themes.length ? themes : THEMES
+    const chosenTheme = theme === 'surprise' || !pool.includes(theme) ? pool[Math.floor(random() * pool.length)] : theme
     const dueMistakes = [...journal.mistakes].filter(m => isDue(m, today)).sort((a, b) => b.count - a.count)
     const dueWords = words.filter(w => w.interval > 0 && isDue(w, today))
     const lessonTopic = topics[0] ?? ROADMAP[0].id
@@ -765,7 +778,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
                 </label>
                 <p>{l(T.theme)}</p>
                 <div className="ac-filter-chips" role="group" aria-label={l(T.theme)}>
-                  {['surprise', ...THEMES].map(id => (
+                  {['surprise', ...themes].map(id => (
                     <button
                       key={id}
                       type="button"
@@ -779,7 +792,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
                 </div>
                 <p>{l(T.minutes)}</p>
                 <div className="ac-filter-chips" role="group" aria-label={l(T.minutes)}>
-                  {MINUTES.map(m => (
+                  {minuteChoices.map(m => (
                     <button
                       key={m}
                       type="button"
@@ -800,7 +813,7 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
                   <strong>{l(T.chooseMode)}</strong>
                 </p>
                 <div className="ac-practice-modes" role="group" aria-label={l(T.chooseMode)}>
-                  {MODES.filter(m => m !== 'today').map(m => (
+                  {MODES.filter(m => m !== 'today' && settings.practice.modes[m]).map(m => (
                     <button key={m} type="button" className="ac-btn" disabled={building} onClick={() => void start(m)}>
                       <strong>{l(T.modes[m])}</strong>
                       <span className="ac-muted">{l(T.modeInfo[m])}</span>
@@ -830,6 +843,14 @@ export function AcademyPractice({ locale, userId, onLogin }: { locale: Locale; u
         <>
           <Progress locale={locale} report={weekly({ sessions: journal.sessions, mistakes: journal.mistakes, topics: journal.topics, words, level, today })} />
           <Trend locale={locale} sessions={journal.sessions} today={today} />
+          {settings.ai.analysis && (
+            <AiAnalysis
+              locale={locale}
+              userId={userId!}
+              summary={() => journalSummary({ sessions: journal.sessions, mistakes: journal.mistakes, topics: journal.topics, words, level })}
+              level={level}
+            />
+          )}
         </>
       )}
     </section>
@@ -1515,6 +1536,129 @@ export function AcademyPracticeReport({ locale, userId, onOpen }: { locale: Loca
             )}
           </div>
         </>
+      )}
+    </div>
+  )
+}
+
+const A = {
+  title: { en: 'AI analysis', sv: 'AI-analys', fa: 'تحلیل هوش مصنوعی', de: 'KI-Analyse' },
+  premium: { en: 'Premium', sv: 'Premium', fa: 'ویژه', de: 'Premium' },
+  intro: {
+    en: 'A deeper look at your journal by a stronger AI: strengths, weak areas and a seven-day plan.',
+    sv: 'En djupare genomgång av din dagbok med en starkare AI: styrkor, svaga områden och en plan för sju dagar.',
+    fa: 'بررسی دقیق‌تر دفتر تمرین با هوش مصنوعی قوی‌تر: نقاط قوت، نقاط ضعف و برنامهٔ هفت روز آینده.',
+    de: 'Ein genauerer Blick auf dein Lernjournal mit einer stärkeren KI: Stärken, Schwächen und ein Sieben-Tage-Plan.'
+  },
+  locked: {
+    en: 'Part of the premium plan (faster and more detailed AI). Ask the Academy admin to turn it on for you.',
+    sv: 'Ingår i premiumplanen (snabbare och mer detaljerad AI). Be Academy-administratören att slå på den.',
+    fa: 'این بخش در اشتراک ویژه است (هوش مصنوعی سریع‌تر و دقیق‌تر). از مدیر آکادمی بخواهید آن را برایتان فعال کند.',
+    de: 'Teil des Premium-Plans (schnellere, genauere KI). Bitte die Academy-Verwaltung, ihn freizuschalten.'
+  },
+  run: { en: 'Analyse my journal', sv: 'Analysera min dagbok', fa: 'تحلیل دفتر تمرین من', de: 'Mein Journal analysieren' },
+  again: { en: 'Analyse again', sv: 'Analysera igen', fa: 'تحلیل دوباره', de: 'Erneut analysieren' },
+  busy: { en: 'Analysing…', sv: 'Analyserar…', fa: 'در حال تحلیل…', de: 'Analysiere…' },
+  strengths: { en: 'Going well', sv: 'Går bra', fa: 'نقاط قوت', de: 'Läuft gut' },
+  weak: { en: 'Work on', sv: 'Jobba med', fa: 'روی این‌ها کار کن', de: 'Daran arbeiten' },
+  plan: { en: 'Next seven days', sv: 'Kommande sju dagar', fa: 'هفت روز آینده', de: 'Die nächsten sieben Tage' },
+  level: { en: 'Estimated level', sv: 'Uppskattad nivå', fa: 'سطح تخمینی', de: 'Geschätztes Niveau' },
+  from: { en: 'Analysis from', sv: 'Analys från', fa: 'تحلیل تاریخ', de: 'Analyse vom' },
+  failed: { en: 'The analysis could not be made. Try again later.', sv: 'Analysen kunde inte göras. Försök igen senare.', fa: 'تحلیل انجام نشد. بعداً دوباره امتحان کنید.', de: 'Die Analyse ist fehlgeschlagen. Später erneut versuchen.' }
+} satisfies Record<string, L>
+
+function AiAnalysis({ locale, userId, level, summary }: { locale: Locale; userId: string; level: Level; summary: () => string }) {
+  const l = (x: L) => x[locale]
+  const [plan, setPlan] = useState<{ tier: 'free' | 'premium'; analysis: boolean } | null>(null)
+  const [saved, setSaved] = useState<SavedAnalysis | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    void Promise.all([loadAiPlan(), loadLatestAnalysis(userId)]).then(([p, a]) => {
+      if (!live) return
+      setPlan(p)
+      setSaved(a)
+    })
+    return () => {
+      live = false
+    }
+  }, [userId])
+  if (!plan) return null
+  async function run() {
+    setBusy(true)
+    setError('')
+    try {
+      const result = await analyzeJournal({ level, explain: locale, summary: summary() })
+      const next: SavedAnalysis = { ...result, date: dayKey() }
+      setSaved(next)
+      await saveItems(userId, [analysisRow(next)]).catch(() => undefined)
+    } catch (e) {
+      setError(e instanceof Error && e.message && e.message !== 'offline' ? e.message : l(A.failed))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="ac-card ac-practice-analysis">
+      <h2>
+        {l(A.title)} <span className="academy-badge">{l(A.premium)}</span>
+      </h2>
+      <p className="ac-muted">{l(A.intro)}</p>
+      {!plan.analysis ? (
+        <p>{l(A.locked)}</p>
+      ) : (
+        <div className="academy-actions">
+          <button type="button" className="ac-btn primary" disabled={busy} onClick={() => void run()}>
+            {busy ? l(A.busy) : saved ? l(A.again) : l(A.run)}
+          </button>
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+      {saved && (
+        <div className="ac-practice-analysis-body">
+          <p className="ac-muted">
+            {l(A.from)} {saved.date}
+            {saved.level ? ` · ${l(A.level)}: ${saved.level}` : ''}
+          </p>
+          <p>
+            <strong>{saved.headline}</strong>
+          </p>
+          {saved.strengths.length > 0 && (
+            <>
+              <h3>{l(A.strengths)}</h3>
+              <ul>
+                {saved.strengths.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {saved.weaknesses.length > 0 && (
+            <>
+              <h3>{l(A.weak)}</h3>
+              <ul>
+                {saved.weaknesses.map((w, i) => (
+                  <li key={i}>
+                    <strong>{w.area}</strong>
+                    {w.why ? ` · ${w.why}` : ''}
+                    {w.practice ? <div className="ac-muted">{w.practice}</div> : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {saved.plan.length > 0 && (
+            <>
+              <h3>{l(A.plan)}</h3>
+              <ol>
+                {saved.plan.map((x, i) => (
+                  <li key={i}>{x}</li>
+                ))}
+              </ol>
+            </>
+          )}
+        </div>
       )}
     </div>
   )

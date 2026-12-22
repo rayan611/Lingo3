@@ -1,4 +1,10 @@
-2026-12-22 review v0.8.10: signed out, `/` is the welcome page, now with a word try-out; signed in, `/` is the App's new Today screen (set-up first when the account has no words). New first tile Today; Add a word is at `/add`. Admin Studio's opening view gains the user funnel.
+2026-12-22 review v0.8.11: signed out, `/` is the welcome page, now with a word try-out; signed in, `/` is the App's new Today screen (set-up first when the account has no words). New first tile Today; Add a word is at `/add`. Admin Studio's opening view gains the user funnel.
+
+2026-12-22 review v0.8.10: `/academy/admin` opening view gains Site visits; `/privacy` explains the counting. No new URL.
+
+2026-12-18 review v0.8.8: Admin Studio tabs are Overview · Users & access · Academy sections · Articles & sections · Word bank · Premium AI · SEO & Google (Enrollments, Course editor, Teacher editor only with the catalogue on). `/academy/posts` shows section and sub-section chips. Practice Progress tab gains AI analysis (premium).
+
+2026-12-22 review v0.8.9: My Word List and Grammar no longer show the App ↔ Academy sharing box while D-12 is on; no new URL.
 
 2026-12-22 review v0.8.7: front page has a language address (`/?lang=fa|sv|de`), a features section and a link to `/showcase.html`. `/sitemap.xml` lists the four front pages, showcase, privacy, and only articles with at least 200 characters. No new screen.
 

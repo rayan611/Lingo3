@@ -237,8 +237,9 @@ export function Browse({ settings,initialLang }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search"
+            aria-label="Search your words"
           />
-          <select value={topic} onChange={(e) => setTopic(e.target.value)}>
+          <select value={topic} aria-label="Topic" onChange={(e) => setTopic(e.target.value)}>
             <option value="all">All topics</option>
             {topics.map((t) => (
               <option key={t} value={t}>

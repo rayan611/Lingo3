@@ -30,6 +30,8 @@ export default defineConfig({
     __BUILD_ID__: JSON.stringify(BUILD_ID),
   },
   build: {
+    // Small font files would be inlined as data: URLs, which the page's CSP refuses.
+    assetsInlineLimit: (file: string) => (/\.woff2?$/.test(file) ? false : undefined),
     rollupOptions: {
       output: {
         // Libraries in chunks of their own, apart from the app's code. They
@@ -105,7 +107,7 @@ export default defineConfig({
       },
       workbox: {
         // App shell is precached, so review works with no network at all.
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
         // The link-preview image is for other sites' crawlers, never the app.
         globIgnores: ['**/og-image.png'],
         // Without these, a bad shell cached by an older service worker (for
@@ -116,6 +118,13 @@ export default defineConfig({
         clientsClaim: true,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            // Fonts are kept once used, not precached: there is a file per
+            // alphabet and weight, and a reader needs only a few of them.
+            urlPattern: /\/assets\/[^/]+\.woff2$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 40 } },
+          },
           {
             // Use the deployed HTML when online. Keep the precached shell for offline study.
             urlPattern: ({ request, url, sameOrigin }) => request.mode === 'navigate'
