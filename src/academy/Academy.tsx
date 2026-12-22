@@ -2175,6 +2175,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               <AcademySeoManager locale={locale} userId={userId!} courses={courses} teachers={teachers} />
             )}
             {adminPanel === 'home' && <AcademyVisits locale={locale} />}
+            {adminPanel === 'home' && <AcademyFunnel locale={locale} />}
             <div hidden={adminPanel !== 'users'}>
               <details className="academy-card" open>
                 <summary>{workspaceLabel(locale, 'کاربران و دسترسی‌ها', 'Users and access')}</summary>
@@ -2382,7 +2383,6 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
                 )}
               </details>
             </div>
-            {adminPanel === 'home' && <AcademyFunnel locale={locale} />}
             <div className="academy-admin-grid">
               <div hidden={adminPanel !== 'courses'}>
                 <details ref={courseEditorRef} className="academy-editor">
