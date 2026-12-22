@@ -2,6 +2,10 @@
 
 Owner: remove Enrollments/Course editor/Teacher editor from Admin; add section switches, user editing and add-admin, word-bank import (text/JSON/JS), premium AI (Claude first + journal analysis) and article sections with sub-sections. See CHANGELOG and D-14.
 
+## 2026-12-22 — SEO review (v0.8.7)
+
+Front page made visible again and served in four languages for search; Academy search text matches D-12; private, empty and stub pages kept out of search. Public search text lives in `src/lib/publicPages.ts`. See CHANGELOG.
+
 ## 2026-12-18 — No course/teacher screens left; practice report in My Academy (v0.8.5)
 
 Owner: nothing about courses, teachers or earlier courses may remain visible; My Academy / Profile show the practice journal report and trend. See CHANGELOG.
