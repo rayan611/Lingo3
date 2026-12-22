@@ -1,4 +1,6 @@
-2026-12-22 review v0.8.7: `/academy/admin` opening view gains Site visits; `/privacy` explains the counting. No new URL.
+2026-12-22 review v0.8.10: `/academy/admin` opening view gains Site visits; `/privacy` explains the counting. No new URL.
+
+2026-12-22 review v0.8.7: front page has a language address (`/?lang=fa|sv|de`), a features section and a link to `/showcase.html`. `/sitemap.xml` lists the four front pages, showcase, privacy, and only articles with at least 200 characters. No new screen.
 
 2026-12-18 review v0.8.5: `/academy/resources` hidden with the catalogue (About menu: How it works · Contact). `/academy/my` and Profile show the practice report instead of the student/teacher space while D-12 is on. Signed-in home has no class summary.
 

@@ -22,7 +22,7 @@ const locales: Locale[] = ['fa', 'en', 'sv', 'de']
 const name = (fa: string, en: string, locale: Locale) => (locale === 'fa' ? fa : en)
 const pageUrl = (type: Kind, id: string, locale: Locale) =>
   type === 'app'
-    ? '/'
+    ? locale === 'en' ? '/' : '/?lang=' + locale
     : type === 'page'
       ? '/academy' + (id === 'home' ? '' : '/' + id) + '?lang=' + locale
       : '/academy/' +
@@ -166,8 +166,8 @@ export function AcademySeoManager({
       ])
       setMessage(
         name(
-          'ذخیره شد. تغییرات عمومی ممکن است تا ۶۰ ثانیه کش شود.',
-          'Saved. Public changes may be cached for up to 60 seconds.',
+          'ذخیره شد. تغییر در سایت عمومی حداکثر تا ۱۵ دقیقه بعد دیده می‌شود.',
+          'Saved. The public site shows the change within about 15 minutes.',
           locale
         )
       )
@@ -219,7 +219,7 @@ export function AcademySeoManager({
                   setMessage('')
                 }}
               >
-                {(kind === 'app' ? (['en'] as Locale[]) : locales).map(l => (
+                {locales.map(l => (
                   <option key={l} value={l}>
                     {l.toUpperCase()}
                   </option>

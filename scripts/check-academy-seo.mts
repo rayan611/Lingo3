@@ -7,6 +7,7 @@ assert.equal((html.match(/<title>/g)||[]).length,1)
 assert.equal((html.match(/name="description"/g)||[]).length,1)
 assert(html.includes('dir="rtl"'));assert(html.includes('Readable body'));assert(html.includes('hreflang="fa"'));assert(html.includes('rel="canonical"'))
 assert(!html.includes('<script>alert'));assert(html.includes('\\u003c/script>'));assert.equal(escapeHtml('<a>"&'), '&lt;a&gt;&quot;&amp;')
+assert(!/#root\s*>\s*main/.test(html)&&html.includes('#root:not([data-lingo-mounted])>main'),'Hiding the crawl text must end when the app mounts, or the front door (a <main> in #root) stays invisible')
 console.log('PASS SEO: server-readable body, single metadata, canonical/hreflang, RTL and HTML/JSON-LD injection escaping.')
 
 const handlerSource=readFileSync(new URL('../api/academy-page.ts',import.meta.url),'utf8')
