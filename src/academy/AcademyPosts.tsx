@@ -7,6 +7,7 @@ import { supabase } from '../auth/supabase'
 import { navigateProduct } from '../lib/productNavigation'
 import { AcademyShare } from './AcademyShare'
 import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
+import { loadSections, sectionName, sectionTree, sectionWithChildren, type PostSection } from './postSections'
 type Locale = 'en' | 'fa' | 'sv' | 'de'
 const words = {
   en: {
@@ -148,31 +149,51 @@ type Translation = {
 }
 type Post = {
   id: string
-  category: (typeof categories)[number]
+  category: string
+  section_id?: string | null
   original_locale: Locale
   author_id: string
   academy_post_translations: Translation[]
 }
 const fields =
   'id,category,original_locale,author_id,academy_post_translations(post_id,locale,title,body,video_url,keywords,description,status,updated_at)'
+/** With sections (migration 20261218120000) posts also carry section_id. */
+const fieldsWith = (sections: PostSection[] | null) => (sections ? fields.replace('id,category,', 'id,category,section_id,') : fields)
+/** The section label of a post: its section (or sub-section) name, else the fixed category name. */
+function postLabel(p: Post, sections: PostSection[] | null, locale: Locale) {
+  const s = sections?.find(x => x.id === p.section_id)
+  if (s) {
+    const parent = s.parent_id ? sections!.find(x => x.id === s.parent_id) : null
+    return parent ? `${sectionName(parent, locale)} › ${sectionName(s, locale)}` : sectionName(s, locale)
+  }
+  const fixed = words[locale] as Record<string, string>
+  return fixed[p.category] ?? p.category
+}
 export const articlePath = (id: string, locale: string) => `/academy/posts/${id}?lang=${locale}`
 export function AcademyPosts({ locale, id }: { locale: Locale; id?: string }) {
   const t = words[locale],
     [posts, setPosts] = useState<Post[]>([]),
     [category, setCategory] = useState(''),
+    [section, setSection] = useState(''),
+    [sub, setSub] = useState(''),
+    [sections, setSections] = useState<PostSection[] | null>(null),
     [busy, setBusy] = useState(true),
     [error, setError] = useState('')
   useEffect(() => {
     let live = true
     setBusy(true)
     setPosts([])
-    let q = supabase()
-      .from('academy_posts')
-      .select(fields)
-      .order('created_at', { ascending: false })
-      .limit(100)
-    if (id) q = q.eq('id', id)
-    void Promise.resolve(q)
+    void loadSections()
+      .then(list => {
+        if (live) setSections(list)
+        let q = supabase()
+          .from('academy_posts')
+          .select(fieldsWith(list))
+          .order('created_at', { ascending: false })
+          .limit(200)
+        if (id) q = q.eq('id', id)
+        return q
+      })
       .then(r => {
         if (live) {
           setPosts((r.data ?? []) as unknown as Post[])
@@ -190,10 +211,14 @@ export function AcademyPosts({ locale, id }: { locale: Locale; id?: string }) {
       live = false
     }
   }, [id, locale])
+  const tree = sections ? sectionTree(sections.filter(s => s.status === 'active')) : []
+  const allowed = sections && (sub || section) ? sectionWithChildren(sections, sub || section) : null
   const visible = posts.flatMap(p => {
     const x = p.academy_post_translations.find(x => x.locale === locale && x.status === 'published')
-    return x && (!category || p.category === category) ? [{ p, x }] : []
+    const inSection = allowed ? !!p.section_id && allowed.has(p.section_id) : !category || p.category === category
+    return x && inSection ? [{ p, x }] : []
   })
+  const children = tree.find(t => t.section.id === section)?.children ?? []
   return (
     <section className="academy-section">
       <h1>{t.posts}</h1>
@@ -207,6 +232,54 @@ export function AcademyPosts({ locale, id }: { locale: Locale; id?: string }) {
         >
           {t.back}
         </a>
+      ) : sections ? (
+        <nav className="academy-post-sections" aria-label={t.category}>
+          <div className="ac-filter-chips" role="group" aria-label={t.category}>
+            <button
+              type="button"
+              className={'ac-chip-btn' + (!section ? ' on' : '')}
+              aria-pressed={!section}
+              onClick={() => {
+                setSection('')
+                setSub('')
+              }}
+            >
+              {t.all}
+            </button>
+            {tree.map(({ section: s }) => (
+              <button
+                key={s.id}
+                type="button"
+                className={'ac-chip-btn' + (section === s.id ? ' on' : '')}
+                aria-pressed={section === s.id}
+                onClick={() => {
+                  setSection(s.id)
+                  setSub('')
+                }}
+              >
+                {sectionName(s, locale)}
+              </button>
+            ))}
+          </div>
+          {children.length > 0 && (
+            <div className="ac-filter-chips" role="group" aria-label={sectionName(tree.find(x => x.section.id === section)!.section, locale)}>
+              <button type="button" className={'ac-chip-btn' + (!sub ? ' on' : '')} aria-pressed={!sub} onClick={() => setSub('')}>
+                {t.all}
+              </button>
+              {children.map(c => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={'ac-chip-btn' + (sub === c.id ? ' on' : '')}
+                  aria-pressed={sub === c.id}
+                  onClick={() => setSub(c.id)}
+                >
+                  {sectionName(c, locale)}
+                </button>
+              ))}
+            </div>
+          )}
+        </nav>
       ) : (
         <AcademyField locale={locale}>
           <label>
@@ -238,7 +311,7 @@ export function AcademyPosts({ locale, id }: { locale: Locale; id?: string }) {
         <div className={id ? '' : 'academy-grid'}>
           {visible.map(({ p, x }) => (
             <article className="academy-card" key={p.id} lang={locale} dir={locale === 'fa' ? 'rtl' : 'ltr'}>
-              <small>{t[p.category]}</small>
+              <small>{postLabel(p, sections, locale)}</small>
               <h2>
                 {id ? (
                   x.title
@@ -307,12 +380,18 @@ export function AcademyPostStudio({
   locale,
   userId,
   isAdmin,
-  spaces = []
+  spaces = [],
+  open = false,
+  sectionsRevision = 0
 }: {
   locale: Locale
   userId: string
   isAdmin: boolean
   spaces?: { id: string; student_display_name: string | null }[]
+  /** Admin Studio shows the studio opened. */
+  open?: boolean
+  /** Bumped when sections change in Admin Studio, so the section list reloads. */
+  sectionsRevision?: number
 }) {
   const t = words[locale],
     blank = {
@@ -328,6 +407,8 @@ export function AcademyPostStudio({
     [id, setId] = useState<string | null>(null),
     [language, setLanguage] = useState<Locale>(locale),
     [category, setCategory] = useState<Post['category']>('grammar'),
+    [sections, setSections] = useState<PostSection[] | null>(null),
+    [sectionId, setSectionId] = useState(''),
     [form, setDraftForm] = useState(blank),
     [dirty, setDirty] = useState(false),
     [busy, setBusy] = useState(false),
@@ -336,9 +417,19 @@ export function AcademyPostStudio({
     [revision, setRevision] = useState(0)
   useEffect(() => {
     let live = true
+    void loadSections().then(list => {
+      if (live) setSections(list)
+    })
+    return () => {
+      live = false
+    }
+  }, [sectionsRevision])
+  useEffect(() => {
+    let live = true
     const timer = setTimeout(
       async () => {
         try {
+          const list = sections ?? (await loadSections())
           let ids: string[] | null = null
           const term = postFilter.trim()
           if (term) {
@@ -358,7 +449,7 @@ export function AcademyPostStudio({
           }
           let q = supabase()
             .from('academy_posts')
-            .select(fields)
+            .select(fieldsWith(list))
             .order('created_at', { ascending: false })
             .limit(term ? 500 : 100)
           if (!isAdmin) q = q.eq('author_id', userId)
@@ -376,7 +467,7 @@ export function AcademyPostStudio({
       live = false
       clearTimeout(timer)
     }
-  }, [userId, isAdmin, revision, postFilter])
+  }, [userId, isAdmin, revision, postFilter, sections])
   useEffect(() => {
     if (notice !== t.saved && notice !== t.shared) return
     const timer = setTimeout(() => setNotice(''), 1300)
@@ -404,6 +495,11 @@ export function AcademyPostStudio({
     setId(p?.id ?? null)
     setLanguage(l)
     setCategory(p?.category ?? 'grammar')
+    setSectionId(
+      p?.section_id ??
+        sections?.find(s => !s.parent_id && s.slug === (p?.category ?? 'grammar'))?.id ??
+        ''
+    )
     const x = p?.academy_post_translations.find(x => x.locale === l)
     setDraftForm(
       x
@@ -428,20 +524,35 @@ export function AcademyPostStudio({
     setBusy(true)
     setNotice('')
     try {
-      const r = await supabase().rpc('academy_save_post', {
-        p_id: id,
-        p_locale: language,
-        p_category: category,
-        p_title: form.title,
-        p_body: form.body,
-        p_video_url: form.video_url,
-        p_keywords: form.keywords
-          .split(/[,،]/)
-          .map(s => s.trim())
-          .filter(Boolean),
-        p_description: form.description,
-        p_status: status
-      })
+      const keywords = form.keywords
+        .split(/[,،]/)
+        .map(s => s.trim())
+        .filter(Boolean)
+      const target = sectionId || sections?.find(s => !s.parent_id && s.slug === category)?.id || ''
+      if (sections && !target) throw new Error(t.category + ' ?')
+      const r = sections
+        ? await supabase().rpc('academy_save_article', {
+            p_id: id,
+            p_section: target,
+            p_locale: language,
+            p_title: form.title,
+            p_body: form.body,
+            p_video_url: form.video_url,
+            p_keywords: keywords,
+            p_description: form.description,
+            p_status: status
+          })
+        : await supabase().rpc('academy_save_post', {
+            p_id: id,
+            p_locale: language,
+            p_category: category,
+            p_title: form.title,
+            p_body: form.body,
+            p_video_url: form.video_url,
+            p_keywords: keywords,
+            p_description: form.description,
+            p_status: status
+          })
       if (r.error) throw r.error
       setId(r.data)
       setDraftForm(f => ({ ...f, status }))
@@ -454,8 +565,9 @@ export function AcademyPostStudio({
       setBusy(false)
     }
   }
+  const tree = sections ? sectionTree(sections) : []
   return (
-    <details className="academy-card">
+    <details className="academy-card" open={open || undefined}>
       <summary>{t.studio}</summary>
       <p>{t.hint}</p>
       <button disabled={busy} onClick={() => choose(null, locale)}>
@@ -522,22 +634,48 @@ export function AcademyPostStudio({
             />
           </div>
           <div className="academy-field-help">
-            <label>
-              {t.category}
-              <select
-                value={category}
-                onChange={e => {
-                  setCategory(e.target.value as Post['category'])
-                  setDirty(true)
-                }}
-              >
-                {categories.map(c => (
-                  <option key={c} value={c}>
-                    {t[c]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {sections ? (
+              <label>
+                {t.category}
+                <select
+                  required
+                  value={sectionId}
+                  onChange={e => {
+                    setSectionId(e.target.value)
+                    setDirty(true)
+                  }}
+                >
+                  <option value="">—</option>
+                  {tree.map(({ section, children }) => [
+                    <option key={section.id} value={section.id}>
+                      {sectionName(section, locale)}
+                    </option>,
+                    ...children.map(c => (
+                      <option key={c.id} value={c.id}>
+                        {'\u00a0\u00a0— ' + sectionName(c, locale)}
+                      </option>
+                    ))
+                  ])}
+                </select>
+              </label>
+            ) : (
+              <label>
+                {t.category}
+                <select
+                  value={category}
+                  onChange={e => {
+                    setCategory(e.target.value as Post['category'])
+                    setDirty(true)
+                  }}
+                >
+                  {categories.map(c => (
+                    <option key={c} value={c}>
+                      {t[c]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <AcademyHelp
               locale={locale}
               text={{
