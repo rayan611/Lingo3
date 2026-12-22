@@ -229,3 +229,5 @@ Shared-bank RPC `lookup_shared_expansion` is called before AI by src/ai/expand.t
 ## Status
 
 All listed workspace/public entries are implemented in reviewed source. No new planned feature is represented as an active route. The bank admin UI has no new route in this change; query performance was improved within the existing RPCs. Existing compatibility paths are retained intentionally; no links or pages were removed. Signed-in visual/browser Back testing was not performed in this data-only task.
+
+2026-12-22 review v0.8.12: no route change (database migration only).
