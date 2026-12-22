@@ -24,7 +24,7 @@ globalThis.__bridgeTransport={from(table){return {
  then(resolve,reject){return Promise.resolve({data:table==='academy_learning_spaces'?[{id:'space',teacher_id:'teacher',course_id:'course'}]:[{id:'course',title_i18n:{en:'Course'}}],error:null}).then(resolve,reject)}
 }}}
 const file=path.resolve('node_modules/.cache/bridge-qa.mjs');fs.mkdirSync(path.dirname(file),{recursive:true})
-await build({entryPoints:['src/ui/AcademyBridge.tsx'],outfile:file,bundle:true,jsx:'automatic',platform:'node',format:'esm',external:['react','react/jsx-runtime'],plugins:[{name:'bridge-transport',setup(b){
+await build({entryPoints:['src/ui/AcademyBridge.tsx'],outfile:file,bundle:true,loader:{'.css':'empty'},jsx:'automatic',platform:'node',format:'esm',external:['react','react/jsx-runtime'],plugins:[{name:'bridge-transport',setup(b){
  b.onResolve({filter:/db\/db$/},()=>({path:'db',namespace:'qa'}));b.onResolve({filter:/db\/grammar$/},()=>({path:'grammar',namespace:'qa'}));b.onResolve({filter:/auth\/supabase$/},()=>({path:'transport',namespace:'qa'}))
  b.onLoad({filter:/.*/,namespace:'qa'},a=>({contents:a.path==='db'?"export const db=globalThis.__bridgeDatabase;export const dbNameFor=id=>'account-'+id;":a.path==='grammar'?"export const addGrammarSection=()=>{};export const addGrammarRule=()=>{};export const updateGrammarRule=()=>{};":"export const supabase=()=>globalThis.__bridgeTransport;"}))
 }}]})

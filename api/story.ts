@@ -345,9 +345,8 @@ function callAnthropic(prompt: string, key: string, signal: AbortSignal, model: 
     body: JSON.stringify({
       model,
       max_tokens: 2048,
-      // Not zero, unlike expansion: the same six words should not produce the
-      // same story every morning.
-      temperature: 0.8,
+      // No temperature: Claude Haiku 5.5 rejects non-default values, and its
+      // default already varies the story from one morning to the next.
       tools: [TOOL],
       tool_choice: { type: 'tool', name: 'write_text' },
       messages: [{ role: 'user', content: prompt }],

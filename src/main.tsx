@@ -14,6 +14,7 @@ import { InstallBanner } from './ui/InstallBanner'
 import { UpdateBanner } from './ui/UpdateBanner'
 import { LegalFoot } from './ui/Legal'
 import { startUpdates } from './lib/updates'
+import './fonts.css'
 import './styles.css'
 
 startUpdates()

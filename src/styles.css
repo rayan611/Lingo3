@@ -21,6 +21,7 @@
   --line: #e4e1da;
   --line-soft: #efece6;
   --accent: #2f6f5e;
+  --on-accent: #ffffff;
   --accent-ink: #27604f;
   --accent-soft: #e4efeb;
   --warn: #8a5f1b;
@@ -107,6 +108,7 @@
     --line: #313a44;
     --line-soft: #2a323b;
     --accent: #6cb79e;
+    --on-accent: #10221c;
     --accent-ink: #8fcfb8;
     --accent-soft: #223730;
     --warn: #d9a85d;
@@ -594,7 +596,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 500;
   margin-top: 16px;
   padding: 11px 18px;
@@ -1214,6 +1216,7 @@ button.google:hover:not(:disabled) { background: var(--bg-tint); }
   --line: #313a44;
   --line-soft: #2a323b;
   --accent: #6cb79e;
+  --on-accent: #10221c;
   --accent-ink: #8fcfb8;
   --accent-soft: #223730;
   --warn: #d9a85d;
@@ -1253,6 +1256,7 @@ button.google:hover:not(:disabled) { background: var(--bg-tint); }
   --line: #2b3b58;
   --line-soft: #243148;
   --accent: #6fa8dc;
+  --on-accent: #10221c;
   --accent-ink: #92c2ec;
   --accent-soft: #1d2f4a;
   --warn: #d9a85d;
@@ -2435,7 +2439,7 @@ button.chip.park:hover:not(:disabled) { border-color: var(--ink-faint); color: v
   --panel-soft: #fbf7ff;
   --ink: #2b1b45;
   --ink-soft: #5d4b7d;
-  --ink-faint: #a295bd;
+  --ink-faint: #75688f;
   --line: #ece3f8;
   --line-soft: #f5effc;
   --accent: #7c3aed;
@@ -3849,7 +3853,7 @@ input[type='radio']:focus { box-shadow: none; }
 }
 
 /* Persian and Arabic readability: scoped to RTL language content. */
-:where([lang="fa"],[lang="ar"],[dir="rtl"]) {font-family:"Vazirmatn","Noto Naskh Arabic",Tahoma,sans-serif;line-height:1.85;}
+:where([lang="fa"],[lang="ar"],[dir="rtl"]) {font-family:"Vazirmatn",Tahoma,sans-serif;line-height:1.85;}
 :where([lang="fa"],[lang="ar"],[dir="rtl"]) :is(input,textarea,select,button){font-family:inherit;}
 
 /* Consistent readable learning text; compact labels remain secondary. */

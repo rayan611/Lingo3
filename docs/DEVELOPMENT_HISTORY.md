@@ -1,3 +1,7 @@
+## 2026-12-22 — Site audit fixes (v0.8.9)
+
+Owner asked for a full check of the site and then for the improvements. See CHANGELOG.
+
 ## 2026-12-18 — No course/teacher screens left; practice report in My Academy (v0.8.5)
 
 Owner: nothing about courses, teachers or earlier courses may remain visible; My Academy / Profile show the practice journal report and trend. See CHANGELOG.

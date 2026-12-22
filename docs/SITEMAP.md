@@ -1,3 +1,5 @@
+2026-12-22 review v0.8.9: My Word List and Grammar no longer show the App ↔ Academy sharing box while D-12 is on; no new URL.
+
 2026-12-18 review v0.8.5: `/academy/resources` hidden with the catalogue (About menu: How it works · Contact). `/academy/my` and Profile show the practice report instead of the student/teacher space while D-12 is on. Signed-in home has no class summary.
 
 2026-12-18 review v0.8.4: `/academy/practice` Today tab: goal, topic chips, minutes, start of the daily test, and seven mode buttons (sentence, writing, reading, grammar, vocabulary, review, level check); Journal tab gains Teaching notes. No new URL.
