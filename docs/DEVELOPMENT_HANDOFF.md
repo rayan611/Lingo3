@@ -1,6 +1,8 @@
+2026-12-22 · v0.8.11 (first visit, set-up and Today, PR #85, main 13d452d) is live as dpl_hWgAxcZq9MnFW9w9AYaNSezf7cTu; lingo3.com/version.json reports 0.8.11. Rollback target dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG (v0.8.10); the extra database function is harmless to leave. `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` reviewed, unchanged.
+
 ## 2026-12-22 — First visit, set-up and Today (v0.8.11)
 
-See CHANGELOG. Branch `claude/project-thread-vwaliu`; not merged or deployed. Migration `20261222120000_user_funnel.sql` applied 2026-12-22. **Release:** owner approved on 2026-12-22; goes out after #82, #83, #84 and #86, which are live. Rollback target dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG (the extra function is harmless to leave). **Not verified:** a real account, a real phone, the live database. **Next package:** daily reminders (push and weekly e-mail).
+See CHANGELOG. Merged and deployed 2026-12-22. Migration `20261222120000_user_funnel.sql` applied 2026-12-22. **Release:** owner approved on 2026-12-22; goes out after #82, #83, #84 and #86, which are live. Rollback target dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG (the extra function is harmless to leave). **Not verified:** a real account, a real phone, the live database. **Next package:** daily reminders (push and weekly e-mail).
 
 **Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (`/` is Today when signed in, new `/add`).
 
