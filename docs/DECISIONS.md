@@ -5,6 +5,13 @@ entry without the owner's say-so; add a new entry that supersedes it instead. Cu
 `docs/DEVELOPMENT_HANDOFF.md`, chronology in `docs/DEVELOPMENT_HISTORY.md`, remaining work in `docs/ACADEMY_ROADMAP.md`
 and `docs/ACADEMY_IMPROVEMENT_PLAN.md`, UI rules in `docs/UI_STANDARDS.md`.
 
+## D-15 · 2026-12-22 · Visits are counted by our own cookieless counter
+Visitor numbers come from two Supabase functions (`record_site_visit`, `admin_site_visits`), not from Vercel Web Analytics
+or another product: no extra Vercel meter, no third party, no consent banner for a stored identifier. Only daily totals are
+kept; daily hashes are deleted. **Consequence:** visitors cannot be de-duplicated across days, so "Visitors" for a longer
+period is the sum of its days; do not add a persistent identifier without the owner's decision and an updated `/privacy`.
+A new top-level section needs a value in `visitArea` and in the `site_visit_areas` check constraint.
+
 ## D-14 · 2026-12-18 · Admin switches, premium AI by admin grant, sections for articles
 Academy sections, practice options and the premium model live in one settings row (`academy_site_settings`) that
 defaults to "everything on", so a missing row never hides anything; admins always see every section. Premium AI is a

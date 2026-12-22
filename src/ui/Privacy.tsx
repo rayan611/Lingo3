@@ -36,9 +36,10 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         <h2>The short version</h2>
         <p>
           Lingo3 is a personal project, not a business. It shows no adverts,
-          has no analytics and no tracking, and nothing
+          uses no tracking cookies and no third-party analytics, and nothing
           about you is sold or shared with anyone. What it stores is the
-          vocabulary you put in and what you need to schedule its review.
+          vocabulary you put in and what you need to schedule its review. It
+          counts visits anonymously, as explained below.
         </p>
       </section>
 
@@ -84,6 +85,20 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
           European Union, so that the same vocabulary is on your phone and your
           computer. Access is enforced per row by the database itself: your rows
           are readable only by your account.
+        </p>
+      </section>
+
+      <section className="landing-section">
+        <h2>Counting visits</h2>
+        <p>
+          We count how many people visit the site and which part of it they
+          open. Nothing is stored on your device for this. When a page opens,
+          our database combines your IP address and browser type with a random
+          key that changes every day into a code that cannot be read back, and
+          uses it only to avoid counting you twice. The IP address, the browser
+          type and your account are not saved with the count. The key and the
+          codes are deleted with the first visit of the following day; only
+          daily totals are kept.
         </p>
       </section>
 

@@ -1,3 +1,7 @@
+## 2026-12-22 — Visitor numbers in Admin Studio (v0.8.10)
+
+Owner asked for visits over 1/7/30 days and 1/3/6/12 months. Own cookieless counter in Supabase instead of a third-party analytics product (D-15). See CHANGELOG.
+
 ## 2026-12-18 — Admin Studio rebuilt for the current Academy (v0.8.8)
 
 Owner: remove Enrollments/Course editor/Teacher editor from Admin; add section switches, user editing and add-admin, word-bank import (text/JSON/JS), premium AI (Claude first + journal analysis) and article sections with sub-sections. See CHANGELOG and D-14.

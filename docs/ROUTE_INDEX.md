@@ -1,3 +1,5 @@
+2026-12-22 review v0.8.10: no route change.
+
 2026-12-18 review v0.8.8: no new URL. An admin can switch off `/academy/practice`, `/academy/path`, `/academy/posts` (+ `/academy/posts/:id`), `/academy/about`, `/academy/contact`; a switched-off page opens `/academy` for non-admins (client side; server SEO unchanged). `/api/practice` gains action `analyze` (premium only).
 
 2026-12-22 review v0.8.9: no route change.
