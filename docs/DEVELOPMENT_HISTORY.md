@@ -1,3 +1,7 @@
+## 2026-12-22 — Site audit fixes (v0.8.9)
+
+Owner asked for a full check of the site and then for the improvements. See CHANGELOG.
+
 ## 2026-12-22 — SEO review (v0.8.7)
 
 Front page made visible again and served in four languages for search; Academy search text matches D-12; private, empty and stub pages kept out of search. Public search text lives in `src/lib/publicPages.ts`. See CHANGELOG.

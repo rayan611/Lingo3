@@ -1,3 +1,9 @@
+## 2026-12-22 — Site audit fixes (v0.8.9)
+
+See CHANGELOG. Branch `claude/project-thread-ezstko`; not merged or deployed. **Tested:** `npm test`, typecheck, build, the built site in Chromium (App and Academy, phone and desktop, mock data), the migration up/down/up on a local PostgreSQL 16 with the same foreign keys (not the full schema or its triggers). **Not verified:** a real account deletion, a live Claude call, a phone. Migration `20261222110000` applied to production 2026-12-22 (foreign keys read back and correct). **Next action:** deploy after PR #84. **Still open from the audit:** `zod` 3 to 4 (high advisory, breaking upgrade), backup secrets were never set so no backup exists, leaked-password protection is off, App screens are English only.
+
+**Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`; no route change.
+
 ## 2026-12-22 — SEO and blank front page (v0.8.7)
 
 See CHANGELOG. Branch `claude/project-thread-gn9u53`; not merged or deployed. No database change, no new environment variable. **Next action:** owner review; after deploy check that `/settings` answers `X-Robots-Tag: noindex, follow`, that `/` and `/academy` do not, and submit `/sitemap.xml` in Google Search Console. **Risk:** PR #82 also touches `Academy.tsx` and the documentation files; merge one, then update the other.

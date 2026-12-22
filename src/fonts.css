@@ -1,0 +1,8 @@
+/* The Persian/Arabic face, served from our own domain. It used to be a Google Fonts
+   stylesheet in index.html, and a stylesheet there holds back the module script: when
+   Google answered slowly or not at all, the app never started. The browser downloads a
+   file only when text on the page needs it. */
+@import '@fontsource/vazirmatn/400.css';
+@import '@fontsource/vazirmatn/500.css';
+@import '@fontsource/vazirmatn/600.css';
+@import '@fontsource/vazirmatn/700.css';

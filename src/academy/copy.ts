@@ -1,6 +1,7 @@
 import type { Locale } from './types'
+import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
 
-export const C = {
+const base = {
   en: {
     home: 'Home',
     learn: 'Learn',
@@ -478,3 +479,36 @@ export const C = {
     progress: 'پیشرفت'
   }
 } satisfies Record<Locale, Record<string, string>>
+
+/** The same lines without courses or teachers, used while the catalogue is hidden (D-12). */
+const withoutCatalogue: Record<Locale, Record<'heroB' | 'pathB' | 'signin' | 'contactB', string>> = {
+  en: {
+    heroB: 'Check your level, practise a little every day and read learning articles, with your own words from the App.',
+    pathB: 'Take the short level check, or choose your language and level yourself.',
+    signin: 'Log in to use your personal Academy space.',
+    contactB: 'Questions, ideas or problems with Lingo3 Academy:'
+  },
+  sv: {
+    heroB: 'Testa din nivå, öva lite varje dag och läs lärartiklar, med dina egna ord från appen.',
+    pathB: 'Gör det korta nivåtestet, eller välj språk och nivå själv.',
+    signin: 'Logga in för att använda din personliga Academy-yta.',
+    contactB: 'Frågor, idéer eller problem med Lingo3 Academy:'
+  },
+  de: {
+    heroB: 'Teste dein Niveau, übe jeden Tag ein bisschen und lies Lernartikel, mit deinen eigenen Wörtern aus der App.',
+    pathB: 'Mach den kurzen Einstufungstest oder wähle Sprache und Niveau selbst.',
+    signin: 'Melde dich an, um deinen persönlichen Academy-Bereich zu nutzen.',
+    contactB: 'Fragen, Ideen oder Probleme mit der Lingo3 Academy:'
+  },
+  fa: {
+    heroB: 'سطحت را بسنج، هر روز کمی تمرین کن و مطالب آموزشی بخوان؛ با لغت‌های خودت از اپ.',
+    pathB: 'آزمون کوتاه سطح را بده، یا زبان و سطحت را خودت انتخاب کن.',
+    signin: 'برای استفاده از فضای شخصی آکادمی وارد حساب شو.',
+    contactB: 'سؤال، پیشنهاد یا مشکلی دربارهٔ آکادمی Lingo3:'
+  }
+}
+
+const copyFor = (locale: Locale) =>
+  ACADEMY_MARKETPLACE_VISIBLE ? base[locale] : { ...base[locale], ...withoutCatalogue[locale] }
+
+export const C = { en: copyFor('en'), sv: copyFor('sv'), de: copyFor('de'), fa: copyFor('fa') }

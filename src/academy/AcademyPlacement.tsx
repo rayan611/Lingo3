@@ -12,7 +12,7 @@ const T: Record<Locale, Record<string, string>> = {
   en: {
     title: 'Check your level',
     intro:
-      'Twelve short questions, about three minutes. No sign-up needed. The result is an estimate; your teacher confirms it in the first lesson.',
+      'Twelve short questions, about three minutes. No sign-up needed. The result is an estimate.',
     language: 'Language',
     start: 'Start the test',
     question: 'Question',
@@ -30,7 +30,7 @@ const T: Record<Locale, Record<string, string>> = {
   sv: {
     title: 'Testa din nivå',
     intro:
-      'Tolv korta frågor, ungefär tre minuter. Ingen registrering behövs. Resultatet är en uppskattning som läraren bekräftar vid första lektionen.',
+      'Tolv korta frågor, ungefär tre minuter. Ingen registrering behövs. Resultatet är en uppskattning.',
     language: 'Språk',
     start: 'Starta testet',
     question: 'Fråga',
@@ -48,7 +48,7 @@ const T: Record<Locale, Record<string, string>> = {
   fa: {
     title: 'سطح خود را بسنجید',
     intro:
-      'دوازده سؤال کوتاه، حدود سه دقیقه. نیازی به ثبت‌نام نیست. نتیجه یک برآورد است و استاد آن را در جلسهٔ اول تأیید می‌کند.',
+      'دوازده سؤال کوتاه، حدود سه دقیقه. نیازی به ثبت‌نام نیست. نتیجه یک برآورد است.',
     language: 'زبان',
     start: 'شروع آزمون',
     question: 'سؤال',
@@ -66,7 +66,7 @@ const T: Record<Locale, Record<string, string>> = {
   de: {
     title: 'Testen Sie Ihr Niveau',
     intro:
-      'Zwölf kurze Fragen, etwa drei Minuten. Keine Anmeldung nötig. Das Ergebnis ist eine Schätzung; die Lehrkraft bestätigt sie in der ersten Stunde.',
+      'Zwölf kurze Fragen, etwa drei Minuten. Keine Anmeldung nötig. Das Ergebnis ist eine Schätzung.',
     language: 'Sprache',
     start: 'Test starten',
     question: 'Frage',

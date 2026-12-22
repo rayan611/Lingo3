@@ -42,26 +42,15 @@ const CHROME: Record<Theme, string> = {
 }
 
 /**
- * Fetch the two faces the bloom theme and the landing page share.
+ * Load the two faces the bloom theme and the landing page share.
  *
- * One request for both, and the same URL in both places, so anyone who came
- * in through the front door already has it cached by the time the app opens.
- * `display=swap` means nothing ever waits on it: the fallbacks are a rounded
- * system face and the system sans.
+ * A chunk of its own, from our own domain, so neither the first paint nor the
+ * start of the app waits on it: the fallbacks are a rounded system face and
+ * the system sans. A failed load only means those fallbacks stay.
  */
 export function ensureDisplayFonts(): void {
   if (typeof document === 'undefined') return
-  if (document.getElementById('lx-fonts')) return
-  const pre = document.createElement('link')
-  pre.rel = 'preconnect'
-  pre.href = 'https://fonts.gstatic.com'
-  pre.crossOrigin = ''
-  const css = document.createElement('link')
-  css.id = 'lx-fonts'
-  css.rel = 'stylesheet'
-  css.href =
-    'https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap'
-  document.head.append(pre, css)
+  void import('../displayFonts.css').catch(() => undefined)
 }
 
 const KEY = 'lingua.theme'

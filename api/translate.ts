@@ -372,7 +372,7 @@ function callAnthropic(prompt: string, key: string, signal: AbortSignal, model: 
     body: JSON.stringify({
       model,
       max_tokens: 600,
-      temperature: 0,
+      // Claude Haiku 5.5 rejects any non-default temperature with a 400, so none is sent.
       tools: [TOOL],
       tool_choice: { type: 'tool', name: 'translate' },
       messages: [{ role: 'user', content: prompt }],
