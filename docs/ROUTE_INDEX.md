@@ -1,5 +1,7 @@
 2026-12-22 review v0.8.9: no route change.
 
+2026-12-22 review v0.8.7: `/?lang=fa|sv|de` served by `/api/academy-page?root=1`; app screens, `/invite/*` and unknown addresses send `X-Robots-Tag: noindex, follow`; no new route.
+
 2026-12-18 review v0.8.5: `/academy/resources` → client redirect to `/academy` while `ACADEMY_MARKETPLACE_VISIBLE` is false; noindex and out of the sitemap.
 
 2026-12-18 review v0.8.4: no route change; `/api/practice` gains build parts `lesson` and `assess` and grade kind `compose`.

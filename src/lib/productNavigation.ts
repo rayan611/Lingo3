@@ -13,7 +13,7 @@ export interface ProductNavigationOptions {
  */
 export function navigateProduct(path: string, options: ProductNavigationOptions = {}) {
   // Keep the explicitly selected public language across Academy navigation.
-  if (/^\/academy(?:\/|$)/.test(window.location.pathname) && /^\/academy(?:[/?#]|$)/.test(path)) {
+  if (/^\/(?:academy(?:\/|$)|$)/.test(window.location.pathname) && /^\/academy(?:[/?#]|$)/.test(path)) {
     const target = new URL(path, window.location.origin)
     const lang = new URLSearchParams(window.location.search).get('lang')
     if (lang && ['en', 'fa', 'sv', 'de'].includes(lang) && !target.searchParams.has('lang')) {

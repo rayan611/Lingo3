@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Course, Teacher } from './Academy'
 
+import { ACADEMY_MARKETPLACE_VISIBLE, MARKETPLACE_ROUTES } from './visibility'
 import type { Locale } from './types'
 type Finding = { url: string; issues: string[]; title: string }
 const locales: Locale[] = ['en', 'sv', 'fa', 'de']
@@ -14,7 +15,7 @@ const sectionPaths = [
   '/pricing',
   '/resources',
   '/contact'
-]
+].filter(path => ACADEMY_MARKETPLACE_VISIBLE || !MARKETPLACE_ROUTES.includes(path.slice(1)))
 const translated = (map: Record<string, string> | undefined, lang: string) => Boolean(map?.[lang]?.trim())
 
 /** Read-only, client-side crawl audit. Never fetches user workspaces or unpublished content. */
@@ -35,9 +36,10 @@ export function AcademySeoAudit({
     setRunning(true)
     setLastError('')
     setChecked(false)
-    const urls = new Set<string>(['/'])
+    const urls = new Set<string>(['/', '/?lang=sv', '/?lang=fa', '/?lang=de'])
     for (const lang of locales) {
       for (const section of sectionPaths) urls.add('/academy' + section + '?lang=' + lang)
+      if (!ACADEMY_MARKETPLACE_VISIBLE) continue
       for (const course of courses.filter(
         c => c.status === 'active' && translated(c.title_i18n, lang) && translated(c.description_i18n, lang)
       ))
