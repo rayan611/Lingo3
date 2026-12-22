@@ -5,6 +5,12 @@ entry without the owner's say-so; add a new entry that supersedes it instead. Cu
 `docs/DEVELOPMENT_HANDOFF.md`, chronology in `docs/DEVELOPMENT_HISTORY.md`, remaining work in `docs/ACADEMY_ROADMAP.md`
 and `docs/ACADEMY_IMPROVEMENT_PLAN.md`, UI rules in `docs/UI_STANDARDS.md`.
 
+## D-16 · 2026-12-22 · The App opens on Today
+Signed-in people land on Today at `/`, not on the welcome page or the empty Add form; Add a word is `/add`. Chosen by the
+agent under the owner's "make the improvements you think are right", so the owner may still reverse it. Today reads
+Academy practice days from `practice_items`; the Academy still never opens Dexie (D-04). **Consequence:** a new daily
+activity adds its days to the shared streak in `src/ui/Today.tsx` instead of starting a second one.
+
 ## D-13 · 2026-12-18 · Academy practice keeps its own data and schedule
 Academy may not read Dexie (D-04), so daily practice stores everything in one owner-only table `practice_items` and
 reads App words from the synced `concepts`/`entries`/`cards` tables. Practice words follow their own 1/3/7/14-day

@@ -177,6 +177,14 @@ export async function buildQueue(
   })
 }
 
+/**
+ * Words still to grade today, within the daily limits: what the recall test will really ask for. `queueCounts`
+ * counts every card that is due, so a freshly added list of a hundred words would read as a hundred waiting.
+ */
+export async function leftToday(settings: Settings): Promise<number> {
+  return (await buildQueue(settings, Infinity)).length
+}
+
 export interface QueueCounts {
   due: number
   newWords: number

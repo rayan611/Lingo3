@@ -9,7 +9,7 @@ import {
   saveSettings,
 } from './db/db'
 import { ensureDefaultCollection } from './db/collections'
-import { queueCounts } from './fsrs/queue'
+import { leftToday } from './fsrs/queue'
 import { processPending } from './ai/expand'
 import { LANG_NAMES, activeTargets, type Settings } from './db/types'
 import { authConfigured, supabase } from './auth/supabase'
@@ -50,6 +50,9 @@ import {AcademyBridge} from './ui/AcademyBridge'
 import {LANGS} from './db/langs'
 import { navigateProduct } from './lib/productNavigation'
 import { ACADEMY_MARKETPLACE_VISIBLE } from './academy/visibility'
+import { useAcademyPreferences, type UiLocale } from './academy/preferences'
+import { setupDone } from './onboarding/firstRun'
+import { Today } from './ui/Today'
 
 /**
  * Screens that are not needed to open the app, each in its own chunk, so the
@@ -59,6 +62,7 @@ import { ACADEMY_MARKETPLACE_VISIBLE } from './academy/visibility'
 const Landing = lazyScreen(() => import('./ui/Landing'), 'Landing')
 const Academy = lazyScreen(() => import('./academy/Academy'), 'Academy')
 const Privacy = lazyScreen(() => import('./ui/Privacy'), 'Privacy')
+const Onboarding = lazyScreen(() => import('./ui/Onboarding'), 'Onboarding')
 const Browse = lazyScreen(() => import('./ui/Browse'), 'Browse')
 const Translate = lazyScreen(() => import('./ui/Translate'), 'Translate')
 const Training = lazyScreen(() => import('./ui/Training'), 'Training')
@@ -75,10 +79,10 @@ const screenFallback = <div className="boot">Loading…</div>
  * phone without a sideways scroll that hid whichever tab you wanted, and of
  * the seven, Profile was the one you open monthly rather than daily.
  */
-type Tab = 'add' | 'training' | 'read' | 'library' | 'ord' | 'review' | 'browse' | 'translate' | 'settings' | 'grammar' | 'training-center'
+type Tab = 'today' | 'add' | 'training' | 'read' | 'library' | 'ord' | 'review' | 'browse' | 'translate' | 'settings' | 'grammar' | 'training-center'
 
 function isTab(value: unknown): value is Tab {
-  return value === 'add' || value === 'training' || value === 'read' || value === 'library' || value === 'ord' ||
+  return value === 'today' || value === 'add' || value === 'training' || value === 'read' || value === 'library' || value === 'ord' ||
     value === 'review' || value === 'browse' || value === 'translate' ||
     value === 'settings' || value === 'grammar' || value === 'training-center'
 }
@@ -90,7 +94,8 @@ function isTab(value: unknown): value is Tab {
  * be bookmarked or linked. Every path is served index.html already.
  */
 const TAB_PATHS: Record<Tab, string> = {
-  add: '/',
+  today: '/',
+  add: '/add',
   review: '/recall',
   training: '/review',
   browse: '/words',
@@ -218,6 +223,10 @@ function LingoApp({ sessionState }: { sessionState: SessionState }) {
     return isRoot || shouldShowLanding() || inviter !== ''
   })
 
+  const [signUp, setSignUp] = useState(false)
+  // The language chosen on the front page; Academy uses the same setting.
+  const { locale, setLocale } = useAcademyPreferences(userId)
+
   // Point Dexie at this user's store before rendering anything that queries it.
   useEffect(() => {
     if (session === undefined) return
@@ -308,14 +317,16 @@ function LingoApp({ sessionState }: { sessionState: SessionState }) {
     return <div className="boot">Checking your session…</div>
   }
 
-  // The front door, for a first visit in a browser. Someone already signed in
-  // has plainly been here before, so they go straight through.
-  if (showLanding) {
+  // The front door. Someone already signed in goes straight to Today; an invite
+  // link still greets them by the inviter's name.
+  if (showLanding && (!session || inviter)) {
     return (
       <Suspense fallback={screenFallback}>
         <Landing
           inviter={inviter}
-          onOpen={() => {
+          userId={userId}
+          onOpen={(signUp) => {
+            setSignUp(Boolean(signUp))
             if (inviter) window.history.replaceState({}, '', '/')
             setShowLanding(false)
           }}
@@ -325,7 +336,7 @@ function LingoApp({ sessionState }: { sessionState: SessionState }) {
   }
 
   if (authConfigured && !session) {
-    return <SignIn />
+    return <SignIn locale={locale} initialMode={signUp ? 'up' : 'in'} />
   }
 
   // A reset link signs you in, so this has to stand in front of the app —
@@ -340,17 +351,21 @@ function LingoApp({ sessionState }: { sessionState: SessionState }) {
     return <DbStuck error={dbError} />
   }
 
-  return <Workspace key={dbKey} userId={userId} email={email} />
+  return <Workspace key={dbKey} userId={userId} email={email} locale={locale} onLocale={setLocale} />
 }
 
 function Workspace({
   userId,
   email,
+  locale,
+  onLocale,
 }: {
   userId: string | null
   email: string | null
+  locale: UiLocale
+  onLocale: (locale: UiLocale) => void
 }) {
-  const [tab, setTab] = useState<Tab>(() => tabFromPath(window.location.pathname) ?? 'add')
+  const [tab, setTab] = useState<Tab>(() => tabFromPath(window.location.pathname) ?? 'today')
   const requestedAcademyLang=new URLSearchParams(window.location.search).get('academyLang')
   const academyLang=LANGS.find(l=>l===requestedAcademyLang)
   /**
@@ -415,11 +430,23 @@ function Workspace({
   const debounceTimer = useRef<number | null>(null)
 
   const settings = useLiveQuery(() => readSettings(), [])
-  const counts = useLiveQuery(
-    async () => (settings ? queueCounts(settings) : null),
+  const left = useLiveQuery(
+    async () => (settings ? leftToday(settings) : null),
     [settings],
   )
   useLiveQuery(() => db.cards.count(), [])
+
+  /**
+   * The three set-up questions, for an account with no words. Asked only once
+   * the first sync has answered: on a second device the words are on the
+   * account and simply have not arrived yet.
+   */
+  const words = useLiveQuery(() => db.concepts.filter((c) => !c.deletedAt).count(), [])
+  const [setupOpen, setSetupOpen] = useState(false)
+  const synced = !userId || (syncState !== null && !syncState.error)
+  useEffect(() => {
+    if (words === 0 && synced && !setupDone(userId)) setSetupOpen(true)
+  }, [words, synced, userId])
 
   /**
    * Apply the theme that is actually in force — the account's, or this
@@ -562,12 +589,13 @@ function Workspace({
 
   if (!settings) return <div className="boot">Loading…</div>
 
-  const due = counts?.total ?? 0
+  const due = left ?? 0
+  const settingUp = setupOpen && tab === 'today'
 
   return (
     // The recall test and Review are full screen: the header and tiles are
     // hidden so the card and its buttons fit one phone screen.
-    <div className={`app${tab === 'review' || tab === 'training' ? ' focus' : ''}`}>
+    <div lang="en" className={`app${tab === 'review' || tab === 'training' ? ' focus' : ''}`}>
       {/* Two zones: who you are in this app, and what you are studying.
           The greeting sits with the mark rather than in a column of its own —
           centred, it read as a third unrelated thing and was the first to be
@@ -575,15 +603,15 @@ function Workspace({
       <header className="topbar">
         <div className="brand-block">
           {/* The mark is the way home. Every app with a logo in the corner
-              behaves this way, and Add is home here — it is where a session
-              starts and the tab the app opens on. A button rather than a
+              behaves this way, and Today is home here: it is the tab the app
+              opens on. A button rather than a
               link: there are no routes, so an href would be a lie. */}
           <button
             type="button"
             className="brand-home"
-            onClick={() => goTab('add')}
-            aria-label="Go to Add a word"
-            title="Add a word"
+            onClick={() => goTab('today')}
+            aria-label="Go to Today"
+            title="Today"
           >
             <Logo />
             {/* Syncing, as a dot on the mark: it takes no room, so starting
@@ -627,7 +655,7 @@ function Workspace({
       {/* Not before the first sync has answered: on a second device the name
           is already on the account and arrives with the first pull, and
           asking in the second before it lands is how it got asked twice. */}
-      {authConfigured && syncState !== null && !settings.displayName && (
+      {authConfigured && syncState !== null && !settings.displayName && !['today', 'review', 'training'].includes(tab) && (
         <NamePrompt />
       )}
 
@@ -662,7 +690,34 @@ function Workspace({
             row doubles as the answer to "where am I". They are deliberately
             small — the Add box has to be visible on a phone without
             scrolling past them. */}
-        <HomeTiles set={goTab} due={due} active={tab} onAcademy={() => navigateProduct('/academy')} />
+        {!settingUp && <HomeTiles set={goTab} due={due} active={tab} onAcademy={() => navigateProduct('/academy')} />}
+
+        {settingUp && (
+          <Suspense fallback={screenFallback}>
+            <Onboarding
+              settings={settings}
+              userId={userId}
+              locale={locale}
+              onDone={(level) => {
+                setSetupOpen(false)
+                if (level === 'own') goTab('add')
+              }}
+            />
+          </Suspense>
+        )}
+
+        {tab === 'today' && !settingUp && (
+          <Today
+            settings={settings}
+            userId={userId}
+            left={left ?? null}
+            locale={locale}
+            onLocale={onLocale}
+            onReview={() => goTab('review')}
+            onAdd={() => goTab('add')}
+            onSetup={() => setSetupOpen(true)}
+          />
+        )}
 
         {isTrainingArea(tab) && <TrainingCenter set={goTab} active={tab} />}
 
@@ -670,13 +725,13 @@ function Workspace({
 
         {tab === 'add' && <AddWord key={addKey} settings={settings} />}
 
-        {tab !== 'add' && (
+        {tab !== 'add' && tab !== 'today' && (
           <Suspense fallback={screenFallback}>
             {tab === 'review' && (
-              <ReviewTab settings={settings} onExit={() => goTab('add')} />
+              <ReviewTab settings={settings} onExit={() => goTab('today')} />
             )}
             {tab === 'training' && (
-              <Training settings={settings} onExit={() => goTab('add')} />
+              <Training settings={settings} onExit={() => goTab('today')} />
             )}
             {tab === 'read' && <StoryMode settings={settings} />}
             {tab === 'library' && <ReadingLibrary settings={settings} />}
@@ -767,6 +822,9 @@ function HomeTiles({
 }) {
   return (
     <nav className="tiles primary-tiles" aria-label="Go to">
+      <Tile id="today" set={set} active={active} icon={<IconHome />}>
+        Today
+      </Tile>
       <Tile id="add" set={set} active={active} icon={<IconAdd />}>
         Add a word
       </Tile>
@@ -818,7 +876,7 @@ function TrainingCenter({ set, active }: { set: (tab: Tab) => void; active: Tab 
   )
   return (
     <section className="training-center" aria-labelledby="training-center-title">
-      <button type="button" className="link" onClick={() => set('add')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 12 }}><IconHome /> Home</button>
+      <button type="button" className="link" onClick={() => set('today')} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 12 }}><IconHome /> Home</button>
       <h2 id="training-center-title">Training Center</h2>
       <p className="muted">Choose how you want to learn today.</p>
       <nav className="tiles training-center-activities" aria-label="Choose a training activity">

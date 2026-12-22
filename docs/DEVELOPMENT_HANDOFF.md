@@ -1,3 +1,9 @@
+## 2026-12-22 — First visit, set-up and Today (v0.8.8)
+
+See CHANGELOG. Branch `claude/project-thread-vwaliu`; not merged or deployed. **Next action:** owner review; apply `20261222120000_user_funnel.sql` with the owner's OK, then deploy. **Overlaps:** #82, #83 and #84 also change the version, changelog and docs, and #83/#84 touch `Academy.tsx` and `Landing.tsx`; whichever merges later needs a small conflict fix. **Not verified:** a real account, a real phone, the live database. **Next package:** daily reminders (push and weekly e-mail).
+
+**Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (`/` is Today when signed in, new `/add`).
+
 2026-12-18 · v0.8.5 production: PR #80 squash-merged to main as cef564c0a39f0e4f192b8c124051d41a9f655c10; production deployment dpl_DAUdxK88xeRWq46KaZaMpB97xRVN READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.5. No database change. Not checked from the build session: lingo3.com directly (blocked there), a signed-in account. Rollback target: v0.8.4 dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 (commit 6d9ba5c8).
 
 ## 2026-12-18 — Practice report in My Academy (v0.8.5)

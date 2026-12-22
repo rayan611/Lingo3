@@ -4,6 +4,7 @@ import { INVITE_WELCOME, fillInvite } from '../lib/invite'
 import { navigateProduct } from '../lib/productNavigation'
 import { useAcademyPreferences } from '../academy/preferences'
 import { ACADEMY_MARKETPLACE_VISIBLE } from '../academy/visibility'
+import { TryDemo } from './TryDemo'
 
 const copy = {
   en: {
@@ -85,7 +86,8 @@ export function Landing({
   inviter = '',
   userId = null
 }: {
-  onOpen: () => void
+  /** `signUp` opens the account form on "create" instead of "sign in". */
+  onOpen: (signUp?: boolean) => void
   inviter?: string
   userId?: string | null
 }) {
@@ -94,11 +96,11 @@ export function Landing({
   useEffect(() => {
     document.title = inviter ? fillInvite(INVITE_WELCOME, { name: inviter }) : 'Lingo3 — App & Academy'
   }, [inviter])
-  function open() {
+  function open(signUp = false) {
     try {
       localStorage.setItem(SEEN_KEY, '1')
     } catch {}
-    onOpen()
+    onOpen(signUp)
   }
   return (
     <main className="lingo-front-door" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -127,12 +129,13 @@ export function Landing({
         <h1>{t.title}</h1>
         <p>{t.intro}</p>
       </section>
+      <TryDemo locale={locale} signedIn={userId !== null} onContinue={() => open(true)} />
       <section className="front-products" aria-label="Choose Lingo3 App or Lingo3 Academy">
         <article>
           <span className="front-product-name">Lingo3 App</span>
           <h2>{t.app}</h2>
           <p>{t.appBody}</p>
-          <button type="button" onClick={open}>
+          <button type="button" onClick={() => open()}>
             {t.open} →
           </button>
         </article>

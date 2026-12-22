@@ -1,3 +1,5 @@
+2026-12-22 review v0.8.8: signed out, `/` is the welcome page, now with a word try-out; signed in, `/` is the App's new Today screen (set-up first when the account has no words). New first tile Today; Add a word is at `/add`. Admin Studio's opening view gains the user funnel.
+
 2026-12-18 review v0.8.5: `/academy/resources` hidden with the catalogue (About menu: How it works · Contact). `/academy/my` and Profile show the practice report instead of the student/teacher space while D-12 is on. Signed-in home has no class summary.
 
 2026-12-18 review v0.8.4: `/academy/practice` Today tab: goal, topic chips, minutes, start of the daily test, and seven mode buttons (sentence, writing, reading, grammar, vocabulary, review, level check); Journal tab gains Teaching notes. No new URL.

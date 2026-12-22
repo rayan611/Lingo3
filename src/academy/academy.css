@@ -3708,3 +3708,10 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* --- Admin Studio: user funnel ------------------------------------------------ */
+.academy .ac-funnel-periods { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.academy .ac-funnel-steps { list-style: none; display: grid; gap: 14px; margin: 0 0 16px; padding: 0; }
+.academy .ac-funnel-steps li { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; }
+.academy .ac-funnel-track { grid-column: 1 / -1; height: 10px; border-radius: 999px; background: var(--ac-surface-2); overflow: hidden; }
+.academy .ac-funnel-track i { display: block; height: 100%; border-radius: 999px; background: var(--ac-primary); }
