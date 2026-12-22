@@ -35,6 +35,7 @@ const PortalChunk = lazyScreen(() => import('./AcademyPortal'), 'AcademyPortal')
 const SeoManagerChunk = lazyScreen(() => import('./AcademySeoManager'), 'AcademySeoManager')
 const VisitsChunk = lazyScreen(() => import('./AcademyVisits'), 'AcademyVisits')
 const AdminLifecycleChunk = lazyScreen(() => import('./AcademyAdminLifecycle'), 'AcademyAdminLifecycle')
+const FunnelChunk = lazyScreen(() => import('./AcademyFunnel'), 'AcademyFunnel')
 const UsersChunk = lazyScreen(() => import('./AcademyUsers'), 'AcademyUsers')
 const PostsChunk = lazyScreen(() => import('./AcademyPosts'), 'AcademyPosts')
 const PracticeChunk = lazyScreen(() => import('./AcademyPractice'), 'AcademyPractice')
@@ -49,6 +50,7 @@ const AcademyPortal = lazyPanel<ComponentProps<typeof PortalChunk>>(PortalChunk)
 const AcademySeoManager = lazyPanel<ComponentProps<typeof SeoManagerChunk>>(SeoManagerChunk)
 const AcademyVisits = lazyPanel<ComponentProps<typeof VisitsChunk>>(VisitsChunk)
 const AcademyAdminLifecycle = lazyPanel<ComponentProps<typeof AdminLifecycleChunk>>(AdminLifecycleChunk)
+const AcademyFunnel = lazyPanel<ComponentProps<typeof FunnelChunk>>(FunnelChunk)
 const AcademyUsers = lazyPanel<ComponentProps<typeof UsersChunk>>(UsersChunk)
 const AcademyPosts = lazyPanel<ComponentProps<typeof PostsChunk>>(PostsChunk)
 const AcademyPractice = lazyPanel<ComponentProps<typeof PracticeChunk>>(PracticeChunk)
@@ -2173,6 +2175,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               <AcademySeoManager locale={locale} userId={userId!} courses={courses} teachers={teachers} />
             )}
             {adminPanel === 'home' && <AcademyVisits locale={locale} />}
+            {adminPanel === 'home' && <AcademyFunnel locale={locale} />}
             <div hidden={adminPanel !== 'users'}>
               <details className="academy-card" open>
                 <summary>{workspaceLabel(locale, 'کاربران و دسترسی‌ها', 'Users and access')}</summary>

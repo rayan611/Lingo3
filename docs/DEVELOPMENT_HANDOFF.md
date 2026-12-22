@@ -1,6 +1,12 @@
-2026-12-22 · uptime check covers lingo3.com and concordia360.com only; glowis.app is retired (owner). No app, route or database change; `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` reviewed, unchanged.
+## 2026-12-22 — First visit, set-up and Today (v0.8.11)
 
-2026-12-22 · production releases today: v0.8.7 (PR #84, main de4ae16) as dpl_CdRzfuJ3tAYQ7CL7zhT34mtTWt8r; v0.8.9 (PR #86, main b46ac64) as dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY, /version.json reports 0.8.9. The entries below that call these "unreleased" were written before the release. v0.8.8 (admin panel, PR #82) and v0.8.10 (visitor numbers, PR #83) are released together after them; rollback target dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY (the extra tables are harmless to leave). Database: migration account_deletion_unblocked is recorded in production as version 20261222105718.
+See CHANGELOG. Branch `claude/project-thread-vwaliu`; not merged or deployed. Migration `20261222120000_user_funnel.sql` applied 2026-12-22. **Release:** owner approved on 2026-12-22; goes out after #82, #83, #84 and #86, which are live. Rollback target dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG (the extra function is harmless to leave). **Not verified:** a real account, a real phone, the live database. **Next package:** daily reminders (push and weekly e-mail).
+
+**Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (`/` is Today when signed in, new `/add`).
+
+2026-12-22 · production releases today: v0.8.7 (PR #84, main de4ae16) as dpl_CdRzfuJ3tAYQ7CL7zhT34mtTWt8r; v0.8.9 (PR #86, main b46ac64) as dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY, /version.json reports 0.8.9. The entries below that call these "unreleased" were written before the release. v0.8.8 (admin panel, PR #82) and v0.8.10 (visitor numbers, PR #83) are live together (main 731c1de) as dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG; rollback target dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY (the extra tables are harmless to leave). Database: migration account_deletion_unblocked is recorded in production as version 20261222105718.
+
+2026-12-22 · uptime check covers lingo3.com and concordia360.com only; glowis.app is retired (owner). No app, route or database change; `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` reviewed, unchanged.
 
 ## 2026-12-22 — Visitor numbers (v0.8.10)
 

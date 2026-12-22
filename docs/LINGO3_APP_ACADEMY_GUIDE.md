@@ -43,14 +43,15 @@ Academy uses the shared Supabase Auth session, but it must remain independent of
 ## Route ownership
 
 Public/shared:
-- `/` → Welcome gateway, then App
+- `/` → Welcome gateway when signed out, the App's Today when signed in
 - `/showcase.html` → public showcase
 - `/academy` → interactive Academy
 - `/academy.html` → compatibility redirect to `/academy`
 - `/privacy` → privacy page
 
 App workspace:
-- `/` Add a word after Welcome/App entry
+- `/` Today when signed in (Welcome when signed out)
+- `/add` Add a word
 - `/training-center`
 - `/words`
 - `/grammar`

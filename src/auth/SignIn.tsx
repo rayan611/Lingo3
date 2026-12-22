@@ -22,9 +22,18 @@ const academyAuthCopy: Record<AuthLocale, Record<string,string>> = {
   fa:{back:'بازگشت به آکادمی',tagline:'برای دوره‌ها، مدرس‌ها و فضای شخصی آکادمی از همان حساب Lingo3 استفاده کن.',blurb:'یک‌بار وارد شو تا دوره‌ها، رزروها، فضای یادگیری، پیام‌ها و فعالیت مدرس به همان حساب متصل بماند.',p1:'یک حساب برای هر دو بخش.',p2:'اطلاعات آموزشی آکادمی خصوصی می‌ماند.',p3:'بین موبایل و کامپیوتر ادامه بده.',signIn:'ورود',create:'ساخت حساب',reset:'بازیابی رمز عبور',resetHelp:'ایمیلی را که با آن ثبت‌نام کرده‌ای وارد کن تا لینک بازیابی برایت ارسال شود.',email:'ایمیل',password:'رمز عبور',forgot:'رمز عبور را فراموش کرده‌ای؟',working:'در حال انجام…',checking:'در حال بررسی انسان بودن…',sendReset:'ارسال لینک بازیابی',or:'یا',google:'ادامه با Google',noAccount:'حساب نداری؟ یکی بساز',already:'حساب داری؟ وارد شو',backSignIn:'بازگشت به ورود',resetNotice:'اگر برای این ایمیل حسابی وجود داشته باشد، لینک بازیابی ارسال شده است. پوشه Spam را هم بررسی کن.',createdNotice:'حساب ساخته شد. ایمیل تأیید را باز کن و بعد وارد شو.'}
 }
 
-export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: 'app' | 'academy'; onBack?: () => void; locale?: AuthLocale } = {}) {
+const appIntro: Record<Exclude<AuthLocale, 'en'>, { tagline: string; points: string[]; home: string }> = {
+  sv:{home:'Startsidan',tagline:'Dina egna ord, på upp till tre språk samtidigt.',points:['Varje ord kommer tillbaka precis innan du hinner glömma det.','Repetera utan internet.','Lägg till på datorn, repetera på mobilen.']},
+  de:{home:'Startseite',tagline:'Deine eigenen Wörter, in bis zu drei Sprachen gleichzeitig.',points:['Jedes Wort kommt zurück, kurz bevor du es vergisst.','Wiederholen geht auch ohne Internet.','Am Computer hinzufügen, auf dem Handy wiederholen.']},
+  fa:{home:'صفحهٔ اول',tagline:'لغت‌های خودت، هم‌زمان در حداکثر سه زبان.',points:['هر لغت درست پیش از آنکه فراموشش کنی برمی‌گردد.','مرور بدون اینترنت هم کار می‌کند.','روی کامپیوتر اضافه کن، روی گوشی مرور کن.']}
+}
+
+export function SignIn({ context = 'app', onBack, locale = 'en', initialMode = 'in' }: { context?: 'app' | 'academy'; onBack?: () => void; locale?: AuthLocale; initialMode?: 'in' | 'up' } = {}) {
   const academyT = academyAuthCopy[locale]
-  const [mode, setMode] = useState<Mode>('in')
+  // The form's words are the same in both products; the App's English keeps its own wording.
+  const translated = context === 'academy' || locale !== 'en'
+  const intro = context === 'app' && locale !== 'en' ? appIntro[locale] : null
+  const [mode, setMode] = useState<Mode>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,7 +60,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
         // account. "No such user" would turn this box into a way of finding
         // out who has one.
         setNotice(
-          context === 'academy' ? academyT.resetNotice : 'If that address has an account, a reset link is on its way. It is good for one hour — check spam if it does not arrive.',
+          translated ? academyT.resetNotice : 'If that address has an account, a reset link is on its way. It is good for one hour — check spam if it does not arrive.',
         )
       } else if (mode === 'in') {
         await signIn(email.trim(), password, token)
@@ -59,7 +68,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
         const { needsConfirmation } = await signUp(email.trim(), password, token)
         if (needsConfirmation) {
           setNotice(
-            context === 'academy' ? academyT.createdNotice : 'Account created. Check your email for a confirmation link, then sign in.',
+            translated ? academyT.createdNotice : 'Account created. Check your email for a confirmation link, then sign in.',
           )
           setMode('in')
         }
@@ -73,22 +82,22 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
   }
 
   return (
-    <div className="app">
+    <div className="app" dir={intro && locale === 'fa' ? 'rtl' : undefined}>
       <div className="signin">
         <header className="signin-intro">
           <p>
             {context === 'academy' && onBack
               ? <button type="button" className="link" onClick={onBack}>{academyT.back}</button>
-              : <a className="link" href={context === 'academy' ? '/academy' : '/showcase.html'}>{context === 'academy' ? academyT.back : 'Home / Showcase'}</a>}
+              : <a className="link" href={context === 'academy' ? '/academy' : intro ? '/' : '/showcase.html'}>{context === 'academy' ? academyT.back : intro ? intro.home : 'Home / Showcase'}</a>}
           </p>
           <h1 className="signin-brand">{context === 'academy' ? 'Lingo3 Academy' : 'Lingo3'}</h1>
           <p className="signin-tagline">
-            {context === 'academy' ? academyT.tagline : 'A place to make your own learning material and study up to three languages at once.'}
+            {context === 'academy' ? academyT.tagline : intro ? intro.tagline : 'A place to make your own learning material and study up to three languages at once.'}
           </p>
           {context === 'academy' ? <>
             <p className="signin-blurb">{academyT.blurb}</p>
             <ul className="signin-points"><li>{academyT.p1}</li><li>{academyT.p2}</li><li>{academyT.p3}</li></ul>
-          </> : <>
+          </> : intro ? <ul className="signin-points">{intro.points.map(p => <li key={p}>{p}</li>)}</ul> : <>
             <p className="signin-blurb">
               Add a word once in your own language. It comes back with the meaning,
               gender and verb forms in every language you are learning, side by
@@ -106,20 +115,20 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
         <form className="panel" onSubmit={submit}>{context==='academy'&&<AcademyFormHelp locale={locale}/>}
           <h2>
             {mode === 'in'
-              ? (context === 'academy' ? academyT.signIn : 'Sign in')
+              ? (translated ? academyT.signIn : 'Sign in')
               : mode === 'up'
-                ? (context === 'academy' ? academyT.create : 'Create an account')
-                : (context === 'academy' ? academyT.reset : 'Reset your password')}
+                ? (translated ? academyT.create : 'Create an account')
+                : (translated ? academyT.reset : 'Reset your password')}
           </h2>
 
           {mode === 'forgot' && (
             <p className="muted small">
-              {context === 'academy' ? academyT.resetHelp : 'Give the address you signed up with and we will send a link that lets you set a new password.'}
+              {translated ? academyT.resetHelp : 'Give the address you signed up with and we will send a link that lets you set a new password.'}
             </p>
           )}
 
           <div className={context === 'academy' ? 'academy-field-help' : undefined}><label className="field">
-            <span>{context === 'academy' ? academyT.email : 'Email'}</span>
+            <span>{translated ? academyT.email : 'Email'}</span>
             <input
               placeholder="you@example.com"
               type="email"
@@ -136,7 +145,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
               form, and it is nonsense. */}
           {mode !== 'forgot' && (
             <div className={context === 'academy' ? 'academy-field-help' : undefined}><PasswordField
-              label={context === 'academy' ? academyT.password : 'Password'}
+              label={translated ? academyT.password : 'Password'}
               value={password}
               onChange={setPassword}
               autoComplete={mode === 'in' ? 'current-password' : 'new-password'}
@@ -158,7 +167,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
                   setNotice(null)
                 }}
               >
-                {context === 'academy' ? academyT.forgot : 'Forgot your password?'}
+                {translated ? academyT.forgot : 'Forgot your password?'}
               </button>
             </div>
           )}
@@ -167,14 +176,14 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
 
           <button className="primary big" type="submit" disabled={busy || waitingForCaptcha}>
             {busy
-              ? (context === 'academy' ? academyT.working : 'Working…')
+              ? (translated ? academyT.working : 'Working…')
               : waitingForCaptcha
-                ? (context === 'academy' ? academyT.checking : 'Checking you are human…')
+                ? (translated ? academyT.checking : 'Checking you are human…')
               : mode === 'in'
-                ? (context === 'academy' ? academyT.signIn : 'Sign in')
+                ? (translated ? academyT.signIn : 'Sign in')
                 : mode === 'up'
-                  ? (context === 'academy' ? academyT.create : 'Create account')
-                  : (context === 'academy' ? academyT.sendReset : 'Send reset link')}
+                  ? (translated ? academyT.create : 'Create account')
+                  : (translated ? academyT.sendReset : 'Send reset link')}
           </button>
 
           {/* Not offered while resetting a password: the whole point of that
@@ -182,7 +191,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
           {mode !== 'forgot' && (
             <>
               <div className="signin-or">
-                <span>{context === 'academy' ? academyT.or : 'or'}</span>
+                <span>{translated ? academyT.or : 'or'}</span>
               </div>
               <button
                 type="button"
@@ -205,7 +214,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
                   <path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z" />
                   <path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58C13.46.9 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z" />
                 </svg>
-                {context === 'academy' ? academyT.google : 'Continue with Google'}
+                {translated ? academyT.google : 'Continue with Google'}
               </button>
             </>
           )}
@@ -216,12 +225,12 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
           <div className="signin-switch">
             {mode === 'in' && (
               <button type="button" className="link" onClick={() => setMode('up')}>
-                {context === 'academy' ? academyT.noAccount : 'No account yet? Create one'}
+                {translated ? academyT.noAccount : 'No account yet? Create one'}
               </button>
             )}
             {mode === 'up' && (
               <button type="button" className="link" onClick={() => setMode('in')}>
-                {context === 'academy' ? academyT.already : 'Already have an account? Sign in'}
+                {translated ? academyT.already : 'Already have an account? Sign in'}
               </button>
             )}
             {mode === 'forgot' && (
@@ -234,7 +243,7 @@ export function SignIn({ context = 'app', onBack, locale = 'en' }: { context?: '
                   setNotice(null)
                 }}
               >
-                {context === 'academy' ? academyT.backSignIn : 'Back to sign in'}
+                {translated ? academyT.backSignIn : 'Back to sign in'}
               </button>
             )}
           </div>

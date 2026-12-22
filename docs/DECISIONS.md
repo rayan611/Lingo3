@@ -5,6 +5,12 @@ entry without the owner's say-so; add a new entry that supersedes it instead. Cu
 `docs/DEVELOPMENT_HANDOFF.md`, chronology in `docs/DEVELOPMENT_HISTORY.md`, remaining work in `docs/ACADEMY_ROADMAP.md`
 and `docs/ACADEMY_IMPROVEMENT_PLAN.md`, UI rules in `docs/UI_STANDARDS.md`.
 
+## D-16 · 2026-12-22 · The App opens on Today
+Signed-in people land on Today at `/`, not on the welcome page or the empty Add form; Add a word is `/add`. Chosen by the
+agent under the owner's "make the improvements you think are right", so the owner may still reverse it. Today reads
+Academy practice days from `practice_items`; the Academy still never opens Dexie (D-04). **Consequence:** a new daily
+activity adds its days to the shared streak in `src/ui/Today.tsx` instead of starting a second one.
+
 ## D-15 · 2026-12-22 · Visits are counted by our own cookieless counter
 Visitor numbers come from two Supabase functions (`record_site_visit`, `admin_site_visits`), not from Vercel Web Analytics
 or another product: no extra Vercel meter, no third party, no consent banner for a stored identifier. Only daily totals are

@@ -6,6 +6,7 @@ import { SERVED_HOME_TITLE } from '../lib/homeTitle'
 import { HOME_PAGE } from '../lib/publicPages'
 import { isUiLocale, useAcademyPreferences } from '../academy/preferences'
 import { ACADEMY_MARKETPLACE_VISIBLE } from '../academy/visibility'
+import { TryDemo } from './TryDemo'
 
 const copy = {
   en: {
@@ -83,7 +84,8 @@ export function Landing({
   inviter = '',
   userId = null
 }: {
-  onOpen: () => void
+  /** The language on screen, so the next screens keep it; `signUp` opens the account form on "create". */
+  onOpen: (locale: Locale, signUp: boolean) => void
   inviter?: string
   userId?: string | null
 }) {
@@ -112,11 +114,11 @@ export function Landing({
     }
     void setLocale(lang)
   }
-  function open() {
+  function open(signUp = false) {
     try {
       localStorage.setItem(SEEN_KEY, '1')
     } catch {}
-    onOpen()
+    onOpen(locale, signUp)
   }
   return (
     <main className="lingo-front-door" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -142,12 +144,13 @@ export function Landing({
         <h1>{home.heading}</h1>
         <p>{t.intro}</p>
       </section>
+      <TryDemo locale={locale} signedIn={userId !== null} onContinue={() => open(true)} />
       <section className="front-products" aria-label="Choose Lingo3 App or Lingo3 Academy">
         <article>
           <span className="front-product-name">Lingo3 App</span>
           <h2>{t.app}</h2>
           <p>{t.appBody}</p>
-          <button type="button" onClick={open}>
+          <button type="button" onClick={() => open()}>
             {t.open} →
           </button>
         </article>

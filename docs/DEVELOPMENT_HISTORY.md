@@ -1,3 +1,7 @@
+## 2026-12-22 — The App opens on Today (v0.8.11)
+
+Front-page try-out without an account, three-question set-up for accounts with no words, Today as the App's home (Add a word moved to `/add`), and a counts-only user funnel in Admin Studio.
+
 ## 2026-12-22 — Visitor numbers in Admin Studio (v0.8.10)
 
 Owner asked for visits over 1/7/30 days and 1/3/6/12 months. Own cookieless counter in Supabase instead of a third-party analytics product (D-15). See CHANGELOG.

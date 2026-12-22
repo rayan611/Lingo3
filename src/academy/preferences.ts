@@ -68,6 +68,8 @@ export function useAcademyPreferences(userId: string | null) {
           saved = { locale: r.data.locale, theme: r.data.theme === 'dark' ? 'dark' : 'light' }
       }
       if (!saved) saved = localPreferences(key)
+      // A new account keeps the language chosen on this device before signing in.
+      if (!saved && userId) saved = localPreferences('lingo3.ui.preference.guest')
       if (!saved) {
         try {
           const r = await fetch('/api/locale', { signal: controller.signal })
