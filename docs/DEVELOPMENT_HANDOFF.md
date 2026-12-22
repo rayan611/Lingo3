@@ -1,3 +1,9 @@
+## 2026-12-22 — SEO and blank front page (v0.8.7)
+
+See CHANGELOG. Branch `claude/project-thread-gn9u53`; not merged or deployed. No database change, no new environment variable. **Next action:** owner review; after deploy check that `/settings` answers `X-Robots-Tag: noindex, follow`, that `/` and `/academy` do not, and submit `/sitemap.xml` in Google Search Console. **Risk:** PR #82 also touches `Academy.tsx` and the documentation files; merge one, then update the other.
+
+**Routes:** updated `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` (`/?lang=`).
+
 2026-12-18 · v0.8.5 production: PR #80 squash-merged to main as cef564c0a39f0e4f192b8c124051d41a9f655c10; production deployment dpl_DAUdxK88xeRWq46KaZaMpB97xRVN READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.5. No database change. Not checked from the build session: lingo3.com directly (blocked there), a signed-in account. Rollback target: v0.8.4 dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 (commit 6d9ba5c8).
 
 ## 2026-12-18 — Practice report in My Academy (v0.8.5)

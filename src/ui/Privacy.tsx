@@ -12,12 +12,21 @@
  * out of the fallback. As a branch it also works offline, which a policy page
  * has no particular need to do but costs nothing.
  */
+import { useEffect } from 'react'
+
 const CONTACT = 'rayan.rahpou@gmail.com'
 
 /** Shown in the footer so it is obvious whether this is the current version. */
 const LAST_UPDATED = '25 October 2026'
 
 export function Privacy({ onBack }: { onBack?: () => void }) {
+  useEffect(() => {
+    const previous = document.title
+    document.title = 'Privacy policy | Lingo3'
+    return () => {
+      document.title = previous
+    }
+  }, [])
   return (
     <div className="landing legal">
       <h1>Privacy</h1>
