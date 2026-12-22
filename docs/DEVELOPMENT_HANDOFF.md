@@ -1,3 +1,5 @@
+2026-12-22 · uptime check covers lingo3.com and concordia360.com only; glowis.app is retired (owner). No app, route or database change; `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` reviewed, unchanged.
+
 2026-12-22 · production releases today: v0.8.7 (PR #84, main de4ae16) as dpl_CdRzfuJ3tAYQ7CL7zhT34mtTWt8r; v0.8.9 (PR #86, main b46ac64) as dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY, /version.json reports 0.8.9. The entries below that call these "unreleased" were written before the release. v0.8.8 (admin panel, PR #82) and v0.8.10 (visitor numbers, PR #83) are released together after them; rollback target dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY (the extra tables are harmless to leave). Database: migration account_deletion_unblocked is recorded in production as version 20261222105718.
 
 ## 2026-12-22 — Visitor numbers (v0.8.10)
