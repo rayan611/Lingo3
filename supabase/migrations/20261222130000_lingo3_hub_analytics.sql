@@ -34,7 +34,7 @@ do $$ begin
   end if;
 end $$;
 create or replace function public.hub_call(p_token text, p_op text, p_args jsonb default '{}'::jsonb)
-returns jsonb language plpgsql stable security definer set search_path = public, pg_catalog as $$
+returns jsonb language plpgsql volatile security definer set search_path = public, pg_catalog as $$
 declare ok boolean;
 begin
   if p_op = 'analytics' then
