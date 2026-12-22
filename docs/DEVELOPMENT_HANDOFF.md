@@ -1,4 +1,4 @@
-## 2026-12-18 — Admin Studio rebuilt (v0.8.6)
+## 2026-12-18 — Admin Studio rebuilt (v0.8.8)
 
 See CHANGELOG. Branch `claude/project-thread-eicqqv`, PR pending. **Implemented and tested** (`npm test` switch off and on, typecheck, build); **not merged, not deployed**. **Blocker:** migration `20261218120000_academy_admin_controls.sql` is written but NOT applied to the Lingo3 database (the session's auto mode refused a production database change; needs the owner's go-ahead). Until it is applied the new tabs show their empty/fallback states and saving fails with a database error; everything else behaves as v0.8.5. **Premium AI needs** `ANTHROPIC_API_KEY` on Vercel (already used as the last fallback); without it premium learners simply get the free chain. **Next action:** owner approves the migration → apply with the Supabase connection, check advisors, then review the preview and deploy (D-01). The old `academy_admin_users` body is in migration `20261118172726` plus the live phone/username/last_sign_in_at fields (restore from git history if the undo is ever run).
 

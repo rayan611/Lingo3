@@ -17,7 +17,7 @@ import {
 import type { Locale } from './types'
 
 /**
- * Admin Studio panels added in v0.8.6: Academy sections on/off and practice options, premium AI options, article
+ * Admin Studio panels added in v0.8.8: Academy sections on/off and practice options, premium AI options, article
  * sections with sub-sections, and the practice word bank (paste text, JSON or a JavaScript array). Admin-only
  * screens; every write goes through an admin-checked database function.
  */

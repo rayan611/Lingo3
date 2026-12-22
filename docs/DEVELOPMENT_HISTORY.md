@@ -1,4 +1,4 @@
-## 2026-12-18 — Admin Studio rebuilt for the current Academy (v0.8.6)
+## 2026-12-18 — Admin Studio rebuilt for the current Academy (v0.8.8)
 
 Owner: remove Enrollments/Course editor/Teacher editor from Admin; add section switches, user editing and add-admin, word-bank import (text/JSON/JS), premium AI (Claude first + journal analysis) and article sections with sub-sections. See CHANGELOG and D-14.
 

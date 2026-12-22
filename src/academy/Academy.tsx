@@ -3247,6 +3247,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
               </div>
               <div className="academy-contact">
                 <a href="mailto:rayan.rahpou@gmail.com">rayan.rahpou@gmail.com</a>
+                <a href="tel:+46728391403" dir="ltr">+46 72 839 14 03</a>
               </div>
             </section>
           </>

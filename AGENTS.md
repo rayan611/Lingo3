@@ -22,3 +22,6 @@ Follow the [central Lean Development Protocol v3.0](https://github.com/rayan611/
 ## UI and decisions (added 2026-11-25)
 
 Before changing any Academy screen read `docs/UI_STANDARDS.md` (fonts, colours via `--ac-*` tokens, breakpoints, menus, shared components, forbidden patterns) and `docs/DECISIONS.md` (standing decisions, including that `main` does not deploy by itself). Run `npm test` (it includes `npm run check:ui`). Record any new standing decision in `docs/DECISIONS.md` and the release in `CHANGELOG.md` with the deployment id and rollback target.
+
+## Vercel usage (free tier)
+The Hobby team pauses all projects when a shared meter (Fluid Active CPU 4 h/month) runs out. Before adding a cron, `force-dynamic`, `cookies()` in a shared layout, middleware work or an uncached public route, read `docs/VERCEL_USAGE.md` and follow it.

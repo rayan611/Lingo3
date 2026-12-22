@@ -1,4 +1,4 @@
-// Admin Studio controls (v0.8.6): word-bank import parsing, site settings, premium AI plan and analysis guards.
+// Admin Studio controls (v0.8.8): word-bank import parsing, site settings, premium AI plan and analysis guards.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { jsLiteralToJson, parseBankInput } from '../src/practice/bankImport'

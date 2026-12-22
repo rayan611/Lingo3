@@ -135,7 +135,8 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         <h2>Contact</h2>
         <p>
           Questions, or a request to see or remove your data:{' '}
-          <a href={`mailto:${CONTACT}?subject=Lingo3 privacy`}>{CONTACT}</a>
+          <a href={`mailto:${CONTACT}?subject=Lingo3 privacy`}>{CONTACT}</a>,{' '}
+          <a href="tel:+46728391403">+46 72 839 14 03</a>
         </p>
       </section>
 

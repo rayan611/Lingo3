@@ -1,4 +1,4 @@
--- Academy admin controls (v0.8.6). Additive: new tables, new columns with defaults, new functions.
+-- Academy admin controls (v0.8.8). Additive: new tables, new columns with defaults, new functions.
 -- 1. academy_site_settings: which Academy sections are on, practice options, premium AI options.
 -- 2. user_settings.ai_tier / ai_tier_until: premium AI, set only by an admin (guarded like is_admin).
 -- 3. Admin user editing: name, AI plan, add admin by e-mail.

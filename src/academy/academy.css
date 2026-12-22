@@ -556,6 +556,7 @@
 .academy .editor-course-checks input {
   width: auto;
 }
+.academy-contact{display:flex;flex-direction:column;gap:6px}
 .academy-contact a {
   font-size: 1.05rem;
   font-weight: 800;
@@ -3708,7 +3709,7 @@
   }
 }
 
-/* Admin Studio controls (v0.8.6) */
+/* Admin Studio controls (v0.8.8) */
 .academy-admin-controls {
   display: grid;
   gap: 12px;

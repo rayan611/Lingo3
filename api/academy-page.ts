@@ -49,7 +49,7 @@ export default async function handler(req:{method?:string;url?:string;query:Reco
     if(batch.length<1000)break
    }
   }
-  res.setHeader('Content-Type','application/xml; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=60');return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...urls].map(u=>`<url><loc>${escapeHtml(u)}</loc></url>`).join('')}</urlset>`)
+  res.setHeader('Content-Type','application/xml; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=900, stale-while-revalidate=3600');return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...urls].map(u=>`<url><loc>${escapeHtml(u)}</loc></url>`).join('')}</urlset>`)
  }
  let shell:string
  try{shell=await readFile(path.join(process.cwd(),'dist/index.html'),'utf8')}catch{const r=await fetch(origin+'/index.html',{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error('Shell unavailable');shell=await r.text()}
@@ -88,7 +88,7 @@ export default async function handler(req:{method?:string;url?:string;query:Reco
  }
  if(!content&&!noindex)content=`<p>${escapeHtml(description)}</p><nav>${['courses','teachers','posts','about','contact'].filter(r=>ACADEMY_MARKETPLACE_VISIBLE||!MARKETPLACE_ROUTES.includes(r)).map(r=>`<p><a href="/academy/${r}?lang=${lang}">${escapeHtml(names[lang][r])}</a></p>`).join('')}</nav>`
  if(noindex)alternates=[]
- res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex?'private, no-store':'public, s-maxage=60');res.setHeader('X-Robots-Tag',noindex?'noindex, nofollow':'index, follow')
+ res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control',noindex?'private, no-store':'public, s-maxage=900, stale-while-revalidate=3600');res.setHeader('X-Robots-Tag',noindex?'noindex, nofollow':'index, follow')
  return res.status(status).send(renderPage(shell,{title,description,locale:lang,url,content,alternates,schema,noindex,image}))
  }catch{
  // Fail open for every page, not only "/": a refresh must still open the app when the database or the
