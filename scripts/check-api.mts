@@ -630,6 +630,14 @@ console.log('\nGroq answers when Gemini cannot')
     JSON.stringify({ url: sent.url, body: mBody }))
 }
 
+// Claude Haiku 5.5 answers 400 to a non-default temperature, so the last fallback must not send one.
+for (const name of ['expand', 'ord', 'story', 'translate']) {
+  const source = readFileSync(new URL(`../api/${name}.ts`, import.meta.url), 'utf8')
+  const start = source.indexOf('function callAnthropic')
+  const request = source.slice(start, source.indexOf('\n}', start))
+  check(`${name}: the Claude request sends no temperature`, start > 0 && !/temperature\s*[:,]/.test(request.replace(/\/\/.*$/gm, '')))
+}
+
 // ---------------------------------------------------------------------------
 // The admin AI status check: admins only, every provider asked on its own.
 // ---------------------------------------------------------------------------
