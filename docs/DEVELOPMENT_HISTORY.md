@@ -1,6 +1,10 @@
-## 2026-12-22 — The App opens on Today (v0.8.8)
+## 2026-12-22 — The App opens on Today (v0.8.10)
 
 Front-page try-out without an account, three-question set-up for accounts with no words, Today as the App's home (Add a word moved to `/add`), and a counts-only user funnel in Admin Studio.
+
+## 2026-12-22 — SEO review (v0.8.7)
+
+Front page made visible again and served in four languages for search; Academy search text matches D-12; private, empty and stub pages kept out of search. Public search text lives in `src/lib/publicPages.ts`. See CHANGELOG.
 
 ## 2026-12-18 — No course/teacher screens left; practice report in My Academy (v0.8.5)
 

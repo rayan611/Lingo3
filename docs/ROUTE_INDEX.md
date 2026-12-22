@@ -1,4 +1,6 @@
-2026-12-22 review v0.8.8: `/` → welcome (signed out, or an invite link) or Today (signed in); new `/add` → Add a word (App, served by the index.html rewrite). The logo, Training Center's Home, and leaving Recall or Word Practice go to `/`.
+2026-12-22 review v0.8.10: `/` → welcome (signed out, or an invite link) or Today (signed in); new `/add` → Add a word (App, served by the index.html rewrite). The logo, Training Center's Home, and leaving Recall or Word Practice go to `/`.
+
+2026-12-22 review v0.8.7: `/?lang=fa|sv|de` served by `/api/academy-page?root=1`; app screens, `/invite/*` and unknown addresses send `X-Robots-Tag: noindex, follow`; no new route.
 
 2026-12-18 review v0.8.5: `/academy/resources` → client redirect to `/academy` while `ACADEMY_MARKETPLACE_VISIBLE` is false; noindex and out of the sitemap.
 

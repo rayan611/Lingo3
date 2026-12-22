@@ -1,6 +1,6 @@
+# Private and hidden pages are kept out of search with noindex, not Disallow:
+# a crawler has to be able to open a page to see its noindex.
 User-agent: *
 Allow: /
 Disallow: /api/
-Disallow: /academy/my
-Disallow: /academy/admin
 Sitemap: https://lingo3.com/sitemap.xml

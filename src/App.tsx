@@ -325,8 +325,10 @@ function LingoApp({ sessionState }: { sessionState: SessionState }) {
         <Landing
           inviter={inviter}
           userId={userId}
-          onOpen={(signUp) => {
-            setSignUp(Boolean(signUp))
+          onOpen={(chosen, signUp) => {
+            setSignUp(signUp)
+            // The front page keeps its own copy of the setting, and its address can name a language.
+            if (chosen !== locale) void setLocale(chosen)
             if (inviter) window.history.replaceState({}, '', '/')
             setShowLanding(false)
           }}

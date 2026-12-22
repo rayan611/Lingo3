@@ -14,6 +14,7 @@ import { InstallBanner } from './ui/InstallBanner'
 import { UpdateBanner } from './ui/UpdateBanner'
 import { LegalFoot } from './ui/Legal'
 import { startUpdates } from './lib/updates'
+import './lib/homeTitle'
 import './styles.css'
 
 startUpdates()
@@ -21,6 +22,8 @@ startUpdates()
 function BootSignal() {
   useEffect(() => {
     document.getElementById('root')?.setAttribute('data-lingo-mounted', 'true')
+    // The served page sets a direction for its own language; from here each screen sets its own.
+    document.documentElement.removeAttribute('dir')
     document.getElementById('boot-fallback')?.classList.remove('visible')
   }, [])
   return null

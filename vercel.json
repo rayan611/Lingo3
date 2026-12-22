@@ -65,6 +65,24 @@
       ]
     },
     {
+      "source": "/((?!academy(?:/|$)|privacy/?$|.*\\.).+)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, follow"
+        }
+      ]
+    },
+    {
+      "source": "/privacy",
+      "headers": [
+        {
+          "key": "Link",
+          "value": "<https://lingo3.com/privacy>; rel=\"canonical\""
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {

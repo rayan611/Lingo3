@@ -1,14 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { SEEN_KEY } from './landingSeen'
 import { INVITE_WELCOME, fillInvite } from '../lib/invite'
 import { navigateProduct } from '../lib/productNavigation'
-import { useAcademyPreferences } from '../academy/preferences'
+import { SERVED_HOME_TITLE } from '../lib/homeTitle'
+import { HOME_PAGE } from '../lib/publicPages'
+import { isUiLocale, useAcademyPreferences } from '../academy/preferences'
 import { ACADEMY_MARKETPLACE_VISIBLE } from '../academy/visibility'
 import { TryDemo } from './TryDemo'
 
 const copy = {
   en: {
-    title: 'Learn a language. Make it part of your life.',
     intro: 'Personal practice and lessons with a real teacher, together in Lingo3.',
     app: 'Practise at your own pace',
     appBody: 'Build your vocabulary, organize grammar, read and review a little every day.',
@@ -21,7 +22,6 @@ const copy = {
     privacy: 'Privacy'
   },
   fa: {
-    title: 'زبان یاد بگیر؛ در زندگی به کار ببر.',
     intro: 'تمرین شخصی و یادگیری با استاد، در کنار هم در لینگو۳.',
     app: 'با سرعت خودت تمرین کن',
     appBody: 'لغت‌های خودت را جمع کن، گرامر را منظم نگه دار، بخوان و هر روز کمی مرور کن.',
@@ -33,7 +33,6 @@ const copy = {
     privacy: 'حریم خصوصی'
   },
   sv: {
-    title: 'Lär dig ett språk. Använd det i livet.',
     intro: 'Egen träning och lektioner med en riktig lärare, tillsammans i Lingo3.',
     app: 'Öva i din egen takt',
     appBody: 'Bygg ditt ordförråd, samla grammatik, läs och repetera lite varje dag.',
@@ -45,7 +44,6 @@ const copy = {
     privacy: 'Integritet'
   },
   de: {
-    title: 'Lerne eine Sprache. Nutze sie im Alltag.',
     intro: 'Selbstständig üben und mit einer Lehrkraft lernen — gemeinsam in Lingo3.',
     app: 'Übe in deinem Tempo',
     appBody: 'Sammle Wörter und Grammatik, lies und wiederhole jeden Tag ein wenig.',
@@ -86,21 +84,41 @@ export function Landing({
   inviter = '',
   userId = null
 }: {
-  /** `signUp` opens the account form on "create" instead of "sign in". */
-  onOpen: (signUp?: boolean) => void
+  /** The language on screen, so the next screens keep it; `signUp` opens the account form on "create". */
+  onOpen: (locale: Locale, signUp: boolean) => void
   inviter?: string
   userId?: string | null
 }) {
-  const { locale, setLocale } = useAcademyPreferences(userId)
+  const { locale: preferred, setLocale } = useAcademyPreferences(userId)
+  // A language in the address (/?lang=fa, the indexed address of that language) wins over the saved preference.
+  const [linked, setLinked] = useState<Locale | null>(() => {
+    const lang = typeof window === 'undefined' ? null : new URLSearchParams(window.location?.search).get('lang')
+    return isUiLocale(lang) ? lang : null
+  })
+  const locale = linked ?? preferred
+  const home = HOME_PAGE[locale]
   const t = ACADEMY_MARKETPLACE_VISIBLE ? copy[locale] : { ...copy[locale], ...practiceCopy[locale] }
   useEffect(() => {
-    document.title = inviter ? fillInvite(INVITE_WELCOME, { name: inviter }) : 'Lingo3 — App & Academy'
-  }, [inviter])
+    document.title = inviter ? fillInvite(INVITE_WELCOME, { name: inviter }) : SERVED_HOME_TITLE || home.title
+  }, [inviter, home])
+  // Loading the saved preference writes its own language on <html>; keep the one on screen.
+  useEffect(() => {
+    document.documentElement.lang = locale
+  })
+  function chooseLocale(lang: Locale) {
+    if (linked) {
+      setLinked(lang)
+      const url = new URL(window.location.href)
+      url.searchParams.set('lang', lang)
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+    }
+    void setLocale(lang)
+  }
   function open(signUp = false) {
     try {
       localStorage.setItem(SEEN_KEY, '1')
     } catch {}
-    onOpen(signUp)
+    onOpen(locale, signUp)
   }
   return (
     <main className="lingo-front-door" dir={locale === 'fa' ? 'rtl' : 'ltr'}>
@@ -111,10 +129,7 @@ export function Landing({
           <select
             aria-label="Language"
             value={locale}
-            onChange={e => {
-              const lang = e.target.value as Locale
-              void setLocale(lang)
-            }}
+            onChange={e => chooseLocale(e.target.value as Locale)}
           >
             <option value="en">English</option>
             <option value="sv">Svenska</option>
@@ -126,7 +141,7 @@ export function Landing({
       {inviter && <p>{fillInvite(INVITE_WELCOME, { name: inviter })}</p>}
       <section className="front-intro">
         <p className="front-eyebrow">APP + ACADEMY</p>
-        <h1>{t.title}</h1>
+        <h1>{home.heading}</h1>
         <p>{t.intro}</p>
       </section>
       <TryDemo locale={locale} signedIn={userId !== null} onContinue={() => open(true)} />
@@ -143,10 +158,30 @@ export function Landing({
           <span className="front-product-name">Lingo3 Academy</span>
           <h2>{t.academy}</h2>
           <p>{t.academyBody}</p>
-          <button type="button" onClick={() => navigateProduct('/academy')}>
+          <a
+            className="front-link"
+            href={'/academy?lang=' + locale}
+            onClick={e => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return
+              e.preventDefault()
+              navigateProduct('/academy')
+            }}
+          >
             {t.visit} →
-          </button>
+          </a>
         </article>
+      </section>
+      <section className="front-features" aria-labelledby="front-features-title">
+        <h2 id="front-features-title">{home.featuresTitle}</h2>
+        <ul>
+          {home.features.map(([title, body]) => (
+            <li key={title}>
+              <h3>{title}</h3>
+              <p>{body}</p>
+            </li>
+          ))}
+        </ul>
+        <a href="/showcase.html">{home.more}</a>
       </section>
       <footer>
         <span>{t.footer}</span>

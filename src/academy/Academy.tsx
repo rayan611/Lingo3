@@ -51,6 +51,7 @@ const AcademyPracticeReport = lazyPanel<ComponentProps<typeof PracticeReportChun
 import type { Locale } from './types'
 import { C } from './copy'
 import { subjects, blankCourse, blankTeacher } from './constants'
+import { ACADEMY_PAGES } from '../lib/publicPages'
 import { ACADEMY_MARKETPLACE_VISIBLE } from './visibility'
 type AcademyTheme = 'light' | 'dark'
 type AcademyDialog = { type: 'login' } | { type: 'booking'; teacherId: string; courseId?: string }
@@ -187,6 +188,10 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
   const queryLocale = new URLSearchParams(window.location.search).get('lang')
   const locale: Locale =
     queryLocale && ['en', 'fa', 'sv', 'de'].includes(queryLocale) ? (queryLocale as Locale) : preferredLocale
+  // Loading the saved preference writes its own language on <html>; the one on screen (?lang=…) must win.
+  useEffect(() => {
+    document.documentElement.lang = locale
+  })
   const setLocale = (next: Locale) => {
     saveLocale(next)
     if (queryLocale) {
@@ -1578,8 +1583,8 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <section className="academy-section academy-path" id="learning-path">
               <div className="academy-section-head">
                 <p>{t.path}</p>
-                <h2>{t.path}</h2>
-                <span>{t.pathB}</span>
+                <h1>{t.path}</h1>
+                <span>{ACADEMY_MARKETPLACE_VISIBLE ? t.pathB : ACADEMY_PAGES[locale].path.description}</span>
               </div>
               <div className="academy-path-controls">
                 <AcademyField locale={locale}>
@@ -1874,12 +1879,12 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <section className="academy-section" id="how">
               <div className="academy-section-head">
                 <p>{t.about}</p>
-                <h2>{t.howTitle}</h2>
-                <p>{t.heroB}</p>
+                <h1>{t.howTitle}</h1>
+                <p>{ACADEMY_MARKETPLACE_VISIBLE ? t.heroB : ACADEMY_PAGES[locale].about.description}</p>
                 <AcademyShare
                   locale={locale}
                   title="Lingo3 Academy"
-                  description={t.heroB}
+                  description={ACADEMY_MARKETPLACE_VISIBLE ? t.heroB : ACADEMY_PAGES[locale].about.description}
                   path="/academy/about"
                 />
                 <div className="academy-card-actions">
@@ -3194,7 +3199,7 @@ export function Academy({ userId, email, sessionLoading = false }: Props) {
             <section className="academy-section split" id="contact">
               <div>
                 <p className="academy-kicker">{t.about}</p>
-                <h2>{t.contactTitle}</h2>
+                <h1>{t.contactTitle}</h1>
                 <p>{t.contactB}</p>
               </div>
               <div className="academy-contact">
