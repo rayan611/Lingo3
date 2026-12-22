@@ -5,7 +5,7 @@ import { jsLiteralToJson, parseBankInput } from '../src/practice/bankImport'
 import { DEFAULT_SETTINGS, enabledMinutes, enabledThemes, normalizeSettings } from '../src/academy/siteSettings'
 import { journalSummary } from '../src/practice/model'
 import { readAiPlan } from '../src/server/aiSecurity'
-import { analyzePrompt, cleanAnalysis, parsePracticeInput, premiumOrder } from '../api/practice'
+import { ANALYZE_TOOL, analyzePrompt, anthropicBody, cleanAnalysis, parsePracticeInput, premiumOrder } from '../api/practice'
 import { sectionTree, sectionWithChildren, type PostSection } from '../src/academy/postSections'
 
 let n = 0
@@ -139,6 +139,17 @@ ok('journal summary is compact and factual', () => {
   assert.match(text, /2026-12-17: 20 min, 9\/10 steps; grammar 4\/5/)
   assert.match(text, /word order ×3: "Idag jag går" → "Idag går jag"/)
   assert.ok(text.length <= 6000)
+})
+
+ok('Claude request works on the 5.5 models', () => {
+  for (const model of ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5']) {
+    const body = anthropicBody(ANALYZE_TOOL, 'Analyse.', model, 3000) as Record<string, unknown>
+    assert.equal('temperature' in body, false)
+    assert.deepEqual(body.tool_choice, { type: 'auto' })
+    assert.equal(body.model, model)
+    assert.ok((body.max_tokens as number) > 3000)
+    assert.match(JSON.stringify(body.messages), /analyze_journal tool/)
+  }
 })
 
 // --- article sections ---------------------------------------------------------

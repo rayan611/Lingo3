@@ -194,7 +194,7 @@ const ANALYZE_PROPS = {
 const toolOf = (name: string, props: unknown, required: string[]): ToolSpec => ({ name, description: 'Return the result.', input_schema: { type: 'object', properties: props, required } })
 const BUILD_TOOL = toolOf('write_practice', BUILD_PROPS, [])
 const GRADE_TOOL = toolOf('grade_answer', GRADE_PROPS, ['ok', 'corrected', 'errors'])
-const ANALYZE_TOOL = toolOf('analyze_journal', ANALYZE_PROPS, ['headline', 'weaknesses', 'plan'])
+export const ANALYZE_TOOL = toolOf('analyze_journal', ANALYZE_PROPS, ['headline', 'weaknesses', 'plan'])
 const upper = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(upper)
   if (isRecord(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'type' && typeof x === 'string' ? x.toUpperCase() : upper(x)]))
@@ -319,7 +319,7 @@ async function respond(req: Request): Promise<Response> {
         if (provider === 'groq') return callGroq(tool, prompt, GROQ_KEY!, signal, model, { maxTokens, temperature })
         if (provider === 'mistral') return callMistral(tool, prompt, MISTRAL_KEY!, signal, model, { maxTokens, temperature })
         if (provider === 'deepseek') return callDeepSeek(tool, prompt, DEEPSEEK_KEY!, signal, model, { maxTokens, temperature })
-        return callAnthropic(tool, prompt, ANTHROPIC_KEY!, signal, model, maxTokens, temperature)
+        return callAnthropic(tool, prompt, ANTHROPIC_KEY!, signal, model, maxTokens)
       },
       read: (data: unknown) => {
         const raw = provider === 'gemini' ? readGemini(data) : provider === 'anthropic' ? readAnthropic(tool.name)(data) : readGroq(tool.name)(data)
@@ -395,11 +395,28 @@ export function cleanGrade(raw: unknown) {
   const score = typeof raw.score === 'number' && Number.isFinite(raw.score) ? Math.max(0, Math.min(1, raw.score)) : raw.ok ? 1 : 0
   return { ok: raw.ok, score, corrected: str(raw.corrected, 1500), errors, better: str(raw.better, 1500), note: str(raw.note, 300), tip: str(raw.tip, 400) }
 }
-function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number, temperature: number) {
+/**
+ * Request body for Claude. The 5.5 models reject a forced tool_choice and
+ * any non-default temperature, so the tool is offered with tool_choice auto
+ * and the prompt names it; low effort keeps answers fast and leaves the
+ * token budget for the tool call.
+ */
+export function anthropicBody(tool: ToolSpec, prompt: string, model: string, maxTokens: number) {
+  return {
+    model,
+    max_tokens: maxTokens + 2000,
+    output_config: { effort: 'low' },
+    tools: [tool],
+    tool_choice: { type: 'auto' },
+    messages: [{ role: 'user', content: `${prompt}\n\nAnswer only by calling the ${tool.name} tool.` }],
+  }
+}
+
+function callAnthropic(tool: ToolSpec, prompt: string, key: string, signal: AbortSignal, model: string, maxTokens: number) {
   return fetch(ANTHROPIC_URL, {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model, max_tokens: maxTokens, temperature, tools: [tool], tool_choice: { type: 'tool', name: tool.name }, messages: [{ role: 'user', content: prompt }] }),
+    body: JSON.stringify(anthropicBody(tool, prompt, model, maxTokens)),
   })
 }
 
