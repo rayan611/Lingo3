@@ -10,7 +10,17 @@ Visitor numbers come from two Supabase functions (`record_site_visit`, `admin_si
 or another product: no extra Vercel meter, no third party, no consent banner for a stored identifier. Only daily totals are
 kept; daily hashes are deleted. **Consequence:** visitors cannot be de-duplicated across days, so "Visitors" for a longer
 period is the sum of its days; do not add a persistent identifier without the owner's decision and an updated `/privacy`.
-A new top-level section needs a value in `visitArea` and in the `site_visit_areas` check constraint. (D-14 is on PR #82.)
+A new top-level section needs a value in `visitArea` and in the `site_visit_areas` check constraint.
+
+## D-14 · 2026-12-18 · Admin switches, premium AI by admin grant, sections for articles
+Academy sections, practice options and the premium model live in one settings row (`academy_site_settings`) that
+defaults to "everything on", so a missing row never hides anything; admins always see every section. Premium AI is a
+per-user flag (`user_settings.ai_tier`, guarded like `is_admin`) set only by an admin until a payment provider is
+chosen; premium means Claude first with the free providers as backup, plus the journal analysis. Articles belong to a
+section (`academy_posts.section_id`), sections have at most one level of sub-sections; `category` keeps the main
+section's slug for older readers. Word-bank imports never execute JavaScript. **Consequence:** a new Academy page that
+can be switched off goes in `SECTION_IDS` and `SECTION_OF_PAGE`; payment work should set `ai_tier` through a checked
+function, not from the client.
 
 ## D-13 · 2026-12-18 · Academy practice keeps its own data and schedule
 Academy may not read Dexie (D-04), so daily practice stores everything in one owner-only table `practice_items` and

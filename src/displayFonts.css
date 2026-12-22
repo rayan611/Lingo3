@@ -1,0 +1,6 @@
+/* The two faces of the bloom theme and the front door, loaded by ensureDisplayFonts(). */
+@import '@fontsource/fredoka/500.css';
+@import '@fontsource/fredoka/600.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';

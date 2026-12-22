@@ -15,6 +15,7 @@ import { UpdateBanner } from './ui/UpdateBanner'
 import { LegalFoot } from './ui/Legal'
 import { startUpdates } from './lib/updates'
 import { startVisits } from './lib/visits'
+import './fonts.css'
 import './lib/homeTitle'
 import './styles.css'
 

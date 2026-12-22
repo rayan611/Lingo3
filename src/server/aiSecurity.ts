@@ -122,3 +122,37 @@ function memoryLimit(userId: string, endpoint: string, limit: number): LimitResu
     ? { allowed: false, status: 429, message: 'Rate limit reached. Please try again later.' }
     : { allowed: true }
 }
+
+export type AiPlan = { tier: 'free' | 'premium'; model: string; analysis: boolean }
+const PREMIUM_MODELS = new Set(['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'])
+
+/**
+ * The caller's AI plan, from the database function practice_ai_plan() called with the caller's own token (admins
+ * count as premium; an admin sets premium per user in Admin Studio). Any failure means the free plan, so a missing
+ * function or a slow database never blocks practice.
+ */
+export async function aiPlanRequest(req: Request): Promise<AiPlan> {
+  const free: AiPlan = { tier: 'free', model: 'claude-sonnet-5-5', analysis: false }
+  if (!SUPABASE_URL || !SUPABASE_KEY) return free
+  const authorization = req.headers.get('authorization')
+  if (!authorization) return free
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/practice_ai_plan`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, authorization, 'content-type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(3000),
+    })
+    if (!response.ok) return free
+    return readAiPlan(await response.json())
+  } catch {
+    return free
+  }
+}
+
+export function readAiPlan(data: unknown): AiPlan {
+  const d = (typeof data === 'object' && data !== null ? data : {}) as { tier?: unknown; ai?: { premiumModel?: unknown; analysis?: unknown } }
+  const model = PREMIUM_MODELS.has(String(d.ai?.premiumModel)) ? String(d.ai?.premiumModel) : 'claude-sonnet-5-5'
+  const tier = d.tier === 'premium' ? 'premium' : 'free'
+  return { tier, model, analysis: tier === 'premium' && d.ai?.analysis !== false }
+}

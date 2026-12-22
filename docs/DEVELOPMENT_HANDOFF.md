@@ -1,8 +1,22 @@
+2026-12-22 · production releases today: v0.8.7 (PR #84, main de4ae16) as dpl_CdRzfuJ3tAYQ7CL7zhT34mtTWt8r; v0.8.9 (PR #86, main b46ac64) as dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY, /version.json reports 0.8.9. The entries below that call these "unreleased" were written before the release. v0.8.8 (admin panel, PR #82) and v0.8.10 (visitor numbers, PR #83) are released together after them; rollback target dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY (the extra tables are harmless to leave). Database: migration account_deletion_unblocked is recorded in production as version 20261222105718.
+
 ## 2026-12-22 — Visitor numbers (v0.8.10)
 
-See CHANGELOG and D-15. Branch `claude/project-thread-bfzmn6`; not merged or deployed. **Database:** `20261222100000_site_visits.sql` is NOT applied. **Release order:** apply the migration, deploy, open lingo3.com signed out, check that `site_visit_days` gets a row (this proves the live request headers carry an IP address), then check Admin Studio. **Next action:** owner approval. **Independent of PR #82** (Admin Studio rebuild): the panel sits below whichever overview is shown.
+See CHANGELOG and D-15. Branch `claude/project-thread-bfzmn6`. **Database:** `20261222100000_site_visits.sql` applied 2026-12-22 (tables closed to clients, admin function closed to guests, no new unexpected advisor warning). **Release:** goes out with the admin panel (v0.8.8, PR #82) in one production deployment. **After deploy:** open lingo3.com signed out, check that `site_visit_days` gets a row (this proves the live request headers carry an IP address), then check Admin Studio. The panel sits below the Admin Studio overview.
 
 **Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`; no new URL.
+
+## 2026-12-18 — Admin Studio rebuilt (v0.8.8)
+
+See CHANGELOG. Branch `claude/project-thread-eicqqv`, PR pending. **Implemented and tested** (`npm test` switch off and on, typecheck, build); **not merged, not deployed**. **Database:** migration `20261218120000_academy_admin_controls.sql` was applied on 2026-12-22 (owner ran it in the Supabase SQL Editor after the connector's confirmation prompt timed out twice; it is therefore not listed in Supabase's migration history). Verified by query: settings row, 4 seeded sections, every post has a section, `ai_tier` columns + `guard_ai_tier` trigger, all new functions, `analysis` kind. **Premium AI needs** `ANTHROPIC_API_KEY` on Vercel (already used as the last fallback); without it premium learners simply get the free chain. **Next action:** release together with PR #83 (visitor statistics, its migration first), review the preview, then the owner's go-ahead for the manual production deploy (D-01). The old `academy_admin_users` body is in migration `20261118172726` plus the live phone/username/last_sign_in_at fields (restore from git history if the undo is ever run).
+
+**Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`: no new URL; sections can now be switched off by an admin.
+
+## 2026-12-22 — Site audit fixes (v0.8.9)
+
+See CHANGELOG. Branch `claude/project-thread-ezstko`; not merged or deployed. **Tested:** `npm test`, typecheck, build, the built site in Chromium (App and Academy, phone and desktop, mock data), the migration up/down/up on a local PostgreSQL 16 with the same foreign keys (not the full schema or its triggers). **Not verified:** a real account deletion, a live Claude call, a phone. Migration `20261222110000` applied to production 2026-12-22 (foreign keys read back and correct). **Next action:** deploy after PR #84. **Still open from the audit:** `zod` 3 to 4 (high advisory, breaking upgrade), backup secrets were never set so no backup exists, leaked-password protection is off, App screens are English only.
+
+**Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`; no route change.
 
 ## 2026-12-22 — SEO and blank front page (v0.8.7)
 
