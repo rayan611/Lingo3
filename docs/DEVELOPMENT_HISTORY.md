@@ -1,3 +1,7 @@
+## 2026-12-22 — Visitor numbers in Admin Studio (v0.8.7)
+
+Owner asked for visits over 1/7/30 days and 1/3/6/12 months. Own cookieless counter in Supabase instead of a third-party analytics product (D-15). See CHANGELOG.
+
 ## 2026-12-18 — No course/teacher screens left; practice report in My Academy (v0.8.5)
 
 Owner: nothing about courses, teachers or earlier courses may remain visible; My Academy / Profile show the practice journal report and trend. See CHANGELOG.

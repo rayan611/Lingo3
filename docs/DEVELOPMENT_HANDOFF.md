@@ -1,3 +1,9 @@
+## 2026-12-22 — Visitor numbers (v0.8.7)
+
+See CHANGELOG and D-15. Branch `claude/project-thread-bfzmn6`; not merged or deployed. **Database:** `20261222100000_site_visits.sql` is NOT applied. **Release order:** apply the migration, deploy, open lingo3.com signed out, check that `site_visit_days` gets a row (this proves the live request headers carry an IP address), then check Admin Studio. **Next action:** owner approval. **Independent of PR #82** (Admin Studio rebuild): the panel sits below whichever overview is shown.
+
+**Routes:** reviewed `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md`; no new URL.
+
 2026-12-18 · v0.8.5 production: PR #80 squash-merged to main as cef564c0a39f0e4f192b8c124051d41a9f655c10; production deployment dpl_DAUdxK88xeRWq46KaZaMpB97xRVN READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.5. No database change. Not checked from the build session: lingo3.com directly (blocked there), a signed-in account. Rollback target: v0.8.4 dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 (commit 6d9ba5c8).
 
 ## 2026-12-18 — Practice report in My Academy (v0.8.5)

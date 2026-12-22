@@ -14,9 +14,11 @@ import { InstallBanner } from './ui/InstallBanner'
 import { UpdateBanner } from './ui/UpdateBanner'
 import { LegalFoot } from './ui/Legal'
 import { startUpdates } from './lib/updates'
+import { startVisits } from './lib/visits'
 import './styles.css'
 
 startUpdates()
+startVisits()
 
 function BootSignal() {
   useEffect(() => {

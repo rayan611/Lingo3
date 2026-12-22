@@ -1,3 +1,5 @@
+2026-12-22 review v0.8.7: no route change.
+
 2026-12-18 review v0.8.5: `/academy/resources` → client redirect to `/academy` while `ACADEMY_MARKETPLACE_VISIBLE` is false; noindex and out of the sitemap.
 
 2026-12-18 review v0.8.4: no route change; `/api/practice` gains build parts `lesson` and `assess` and grade kind `compose`.
