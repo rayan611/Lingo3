@@ -1,4 +1,4 @@
-# Hourly check that all three apps answer. A failed run is what GitHub emails about, so a site
+# Hourly check that both apps answer. A failed run is what GitHub emails about, so a site
 # that is down shows up in the inbox within the hour. Lives in this repository because it is
 # public: Actions minutes cost nothing here. Checks the page and one route that needs the
 # database, so "the page loads but nothing works" counts as down too.
@@ -24,6 +24,4 @@ jobs:
           check https://lingo3.com/ 200
           check https://www.concordia360.com/ 200
           check https://www.concordia360.com/app 200
-          check https://glowis.app/ 200
-          check https://glowis.app/api/site 200
           exit $fail

@@ -6,6 +6,8 @@ See CHANGELOG. Branch `claude/project-thread-vwaliu`; not merged or deployed. Mi
 
 2026-12-22 · production releases today: v0.8.7 (PR #84, main de4ae16) as dpl_CdRzfuJ3tAYQ7CL7zhT34mtTWt8r; v0.8.9 (PR #86, main b46ac64) as dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY, /version.json reports 0.8.9. The entries below that call these "unreleased" were written before the release. v0.8.8 (admin panel, PR #82) and v0.8.10 (visitor numbers, PR #83) are live together (main 731c1de) as dpl_HHTqsJV9QRrGAJoLbCi9bSge9PtG; rollback target dpl_DVo2SJmTcZu5DRoFoxmkdsWA4YyY (the extra tables are harmless to leave). Database: migration account_deletion_unblocked is recorded in production as version 20261222105718.
 
+2026-12-22 · uptime check covers lingo3.com and concordia360.com only; glowis.app is retired (owner). No app, route or database change; `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` reviewed, unchanged.
+
 ## 2026-12-22 — Visitor numbers (v0.8.10)
 
 See CHANGELOG and D-15. Branch `claude/project-thread-bfzmn6`. **Database:** `20261222100000_site_visits.sql` applied 2026-12-22 (tables closed to clients, admin function closed to guests, no new unexpected advisor warning). **Release:** goes out with the admin panel (v0.8.8, PR #82) in one production deployment. **After deploy:** open lingo3.com signed out, check that `site_visit_days` gets a row (this proves the live request headers carry an IP address), then check Admin Studio. The panel sits below the Admin Studio overview.
