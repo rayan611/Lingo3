@@ -1,3 +1,5 @@
+2026-12-22 review v0.8.7: no route change; academy pages with 2+ languages gain hreflang x-default.
+
 2026-12-18 review v0.8.5: `/academy/resources` hidden with the catalogue (About menu: How it works · Contact). `/academy/my` and Profile show the practice report instead of the student/teacher space while D-12 is on. Signed-in home has no class summary.
 
 2026-12-18 review v0.8.4: `/academy/practice` Today tab: goal, topic chips, minutes, start of the daily test, and seven mode buttons (sentence, writing, reading, grammar, vocabulary, review, level check); Journal tab gains Teaching notes. No new URL.

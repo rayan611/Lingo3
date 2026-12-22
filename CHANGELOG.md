@@ -4,6 +4,19 @@
 
 2026-12-18 · v0.8.5 production: PR #80 squash-merged to main as cef564c0a39f0e4f192b8c124051d41a9f655c10; production deployment dpl_DAUdxK88xeRWq46KaZaMpB97xRVN READY with lingo3.com and www aliases, no alias error; /version.json on the deployment reports 0.8.5. No database change. Not checked from the build session: lingo3.com directly (blocked there), a signed-in account. Rollback target: v0.8.4 dpl_9x9HJiM3BXvtHfKejnazj5NnuJV2 (commit 6d9ba5c8).
 
+## 2026-12-22 — Visit counts for the control center and hreflang x-default (v0.8.7, unreleased)
+
+**What changed**
+- `src/lib/analytics.ts` (started in `src/main.tsx`): a cookieless visit counter. Each page view calls `public.track_view` / `track_time` in Supabase straight from the browser, so no Vercel function runs (see `docs/VERCEL_USAGE.md`). Only the page name (ids, the name after `/invite`, `/academy/my`, admin and reset-password are never sent), the language and the external referrer host are sent. Do-Not-Track and Global Privacy Control switch it off. It follows `pushState`/`replaceState`/`popstate`.
+- `supabase/migrations/20261222120000_lingo3_analytics.sql` (undo: `supabase/down/20261222120000_lingo3_analytics_down.sql`): counters per day, page, language, country, referrer, device; unique visitor = one device per day (daily-rotating hash, deleted after 2 days); bots ignored; 400 views per device per day cap. `hub_call` becomes a wrapper (the old function is `hub_call_base`) that answers `analytics` for the control center (1d, 7d, 30d, 60d, 90d, 180d, 1y, 3y, 5y) and passes other ops through.
+- SEO: academy pages with two or more language versions now also carry `hreflang="x-default"` (English version).
+- Privacy page: "no analytics" replaced by a "Visit counts" section; date updated.
+- `scripts/check-analytics.ts` added to `npm run check`.
+
+**Verified:** SQL on PostgreSQL 16 (re-run safe; counting, bot, private and invalid pages, wrong token refused, other ops pass through, `anon` cannot read tables); `tsc --noEmit`; `check:academy`, `check:academy-posts`, `check:docs`, `check-analytics`. Not verified: against the real Supabase project, in a browser.
+
+**Open / owner steps:** run the migration in the Supabase SQL editor (production DB change: needs owner approval), then deploy (main does not deploy by itself). Until the migration runs, the counter calls fail silently. A later migration that changes `hub_call` must change `hub_call_base`.
+
 ## 2026-12-18 — Academy without any course or teacher screen; practice report in My Academy and Profile (v0.8.5, unreleased)
 
 **Owner request:** nothing about choosing courses or teachers, or earlier courses, may remain in Academy; remove the class blocks from the signed-in home (Today / next class, teacher-recorded progress, upcoming classes, homework, course progress); show the practice journal as a report with the progress trend under My Academy / Profile. While D-12 hides the catalogue: the signed-in home no longer shows the class summary; **My Academy** (`/academy/my`) and **Profile** show `AcademyPracticeReport` (level, this week vs last week, a six-week trend of practice days, minutes and right answers, recurring mistakes with next review, latest teaching notes, button to the practice) instead of the student/teacher space, courses and classrooms; the profile card no longer links to the space; `/academy/resources` (course resources and learning spaces) joins the hidden routes (menu item removed, opens home, noindex, out of the sitemap). The practice page's Progress tab gains the same six-week trend (`weeklyTrend` in `src/practice/model.ts`). **Kept:** all tables and rows; Admin Studio with its course/teacher editors (admin only). Teachers' classroom tools are not reachable from the menu while the switch is off. **Validation:** `npm test` with the switch off and on (75 practice checks), typecheck, build.

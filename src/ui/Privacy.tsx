@@ -15,7 +15,7 @@
 const CONTACT = 'rayan.rahpou@gmail.com'
 
 /** Shown in the footer so it is obvious whether this is the current version. */
-const LAST_UPDATED = '25 October 2026'
+const LAST_UPDATED = '22 December 2026'
 
 export function Privacy({ onBack }: { onBack?: () => void }) {
   return (
@@ -27,9 +27,24 @@ export function Privacy({ onBack }: { onBack?: () => void }) {
         <h2>The short version</h2>
         <p>
           Lingo3 is a personal project, not a business. It shows no adverts,
-          has no analytics, no tracking and no third-party scripts, and nothing
-          about you is sold or shared with anyone. What it stores is the
+          has no tracking cookies and no third-party scripts, and nothing
+          about you is sold or shared with anyone. It only counts visits
+          (see below), without identifying you. What it stores is the
           vocabulary you put in and what you need to schedule its review.
+        </p>
+      </section>
+
+      <section className="landing-section">
+        <h2>Visit counts</h2>
+        <p>
+          To know how many people use Lingo3, each page view sends the page
+          name, the page language and the website you came from (if any) to
+          our own database. The database turns your network address and browser
+          name into a code that changes every day, uses it only to count a
+          first visit that day and deletes it after two days. It keeps no
+          address, no browser name and nothing that recognises you on another
+          day. The Do Not Track and Global Privacy Control settings of your
+          browser switch this off. Pages inside your account are not counted.
         </p>
       </section>
 
