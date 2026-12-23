@@ -173,3 +173,9 @@ Branch feat/academy-reference-navigation-20261121, based on bd74027. Added mobil
 Older entries (v0.7.16 and earlier): `docs/archive/DEVELOPMENT_HANDOFF_to_v0.7.16.md`.
 
 2026-12-22 · v0.8.12 (not deployed; database only): hub_call `analytics` op over site_visit_days/areas for the control center Visits screen; migration 20261222130000. See CHANGELOG.
+
+
+## 2026-12-23 — Usage law
+
+- `docs/USAGE_RULES.md`, `scripts/vercel-ignore.sh`, `ignoreCommand` in `vercel.json`. `docs/SITEMAP.md` and `docs/ROUTE_INDEX.md` reviewed: no page or route changed. Implemented and committed; nothing deployed.
+- Next: after merge confirm in Vercel that a docs-only commit is skipped.

@@ -1,3 +1,11 @@
+## 2026-12-23 — Usage rules and no Vercel builds for AI branches (documentation revision, app version stays 0.8.12)
+
+**What changed:** `docs/USAGE_RULES.md` (minimum CPU, database work and AI use; five pre-merge questions) and `scripts/vercel-ignore.sh`, set as `ignoreCommand` in `vercel.json`: Vercel no longer builds `claude/*` and `ccr-*` branches or commits that only change docs, tests or markdown; `[deploy]` in a commit message forces a build. Main still does not deploy by itself.
+
+**Not a runtime release.** No app code changed.
+
+**Verified:** the script in 8 cases in throwaway git repos; `npm run check:docs`. Not yet seen on a real Vercel push.
+
 ## 2026-12-22 — Control center can read the visitor numbers (v0.8.12, unreleased)
 
 **What changed:** migration `supabase/migrations/20261222130000_lingo3_hub_analytics.sql` (undo: `supabase/down/…_down.sql`) adds the `analytics` op to `hub_call` over the visitor numbers Admin Studio already keeps (`site_visit_days`, `site_visit_areas`): periods 1d, 7d, 30d, 60d, 90d, 180d, 1y, 2y, 3y, 5y. Areas show as pages; countries, languages, referrers, devices and time on page are not collected here (empty / 0, said in the answer's note). Nothing new is counted and no app code changed. `hub_call` becomes a wrapper (the old function is `hub_call_base`, every other op passes through): a later migration that changes `hub_call` must change `hub_call_base`.

@@ -25,3 +25,5 @@ Before changing any Academy screen read `docs/UI_STANDARDS.md` (fonts, colours v
 
 ## Vercel usage (free tier)
 The Hobby team pauses all projects when a shared meter (Fluid Active CPU 4 h/month) runs out. Before adding a cron, `force-dynamic`, `cookies()` in a shared layout, middleware work or an uncached public route, read `docs/VERCEL_USAGE.md` and follow it.
+
+- Before changing code, crons, queries or deploy settings read `docs/USAGE_RULES.md` (minimum CPU, database work and AI use) and run its five pre-merge questions.
